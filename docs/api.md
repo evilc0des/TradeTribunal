@@ -1,6 +1,6 @@
 # API Reference
 
-Base URL: `http://localhost:8000/api`
+Base URL: `http://localhost:3000/api`
 
 ---
 
@@ -35,6 +35,7 @@ Execute one complete trade cycle — research, tribunal debate, optional executi
   "outcome": { ... },
   "reputation": { ... },
   "treasury_snapshot": { ... },
+  "validation": { ... },
   "errors": [],
   "timestamp": "2026-04-06T12:00:00Z"
 }
@@ -53,6 +54,7 @@ Execute one complete trade cycle — research, tribunal debate, optional executi
 | `outcome` | object \| null | Final P&L and exit details. `null` if not executed |
 | `reputation` | object \| null | Updated reputation scores |
 | `treasury_snapshot` | object \| null | Updated treasury tier and limits |
+| `validation` | object \| null | Validation result with checkpoint scores and overall score |
 | `errors` | string[] | Any errors during execution or persistence |
 | `timestamp` | string | ISO 8601 timestamp |
 
@@ -185,10 +187,10 @@ List recorded incidents (policy violations, breaches, system failures).
 [
   {
     "id": "inc-...",
-    "incident_type": "drawdown_breach",
+    "type": "drawdown_breach",
     "severity": "high",
     "description": "Daily drawdown exceeded 10%",
-    "penalty_applied": 15.0,
+    "penalty": 15.0,
     "resolved": false,
     "timestamp": "2026-04-06T12:00:00Z"
   }
@@ -209,8 +211,216 @@ System health check.
   "treasury_tier": "tier_1",
   "can_trade": true,
   "total_outcomes": 5,
-  "total_incidents": 0
+  "total_incidents": 0,
+  "watchdog_healthy": true
 }
+```
+
+---
+
+## GET `/watchdog/status`
+
+Get detailed watchdog health status.
+
+### Response `200`
+
+```json
+{
+  "healthy": true,
+  "heartbeat_ok": true,
+  "last_heartbeat": "2026-04-07T12:00:00Z",
+  "active_incidents": 0,
+  "emergency_stopped": false
+}
+```
+
+---
+
+## POST `/incidents/{incident_id}/resolve`
+
+Mark an incident as resolved.
+
+### Parameters
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `incident_id` | path, string | The incident ID to resolve |
+
+### Response `200`
+
+```json
+{ "status": "resolved", "incident_id": "inc-..." }
+```
+
+---
+
+## GET `/validations`
+
+List validation records, newest first.
+
+### Query Parameters
+
+| Param | Type | Default | Description |
+|-------|------|---------|-------------|
+| `limit` | int | 50 | Max records to return (1–200) |
+
+### Response `200`
+
+```json
+[
+  {
+    "id": "val-...",
+    "cycle_id": "cycle-a1b2c3d4e5f6",
+    "overall_score": 1.0,
+    "checkpoints_passed": 4,
+    "checkpoints_total": 4,
+    "timestamp": "2026-04-07T12:00:00Z"
+  }
+]
+```
+
+---
+
+## GET `/validations/{cycle_id}`
+
+Get full validation details for a cycle, including checkpoint-level data.
+
+### Parameters
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `cycle_id` | path, string | The cycle ID to look up |
+
+### Response `200`
+
+```json
+{
+  "id": "val-...",
+  "cycle_id": "cycle-a1b2c3d4e5f6",
+  "overall_score": 1.0,
+  "request": {
+    "trade_intent_id": "intent-...",
+    "checkpoints": [ ... ]
+  },
+  "response": {
+    "overall_score": 1.0,
+    "checkpoint_scores": { ... },
+    "comments": "All validation checkpoints passed"
+  },
+  "timestamp": "2026-04-07T12:00:00Z"
+}
+```
+
+---
+
+## GET `/trades/{cycle_id}/full`
+
+Get fully hydrated trade cycle with all linked artifacts (research, technical, transcript, intent, receipt, outcome, validation).
+
+### Parameters
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `cycle_id` | path, string | The cycle ID to look up |
+
+### Response `200`
+
+```json
+{
+  "cycle_id": "cycle-...",
+  "scenario": "bullish",
+  "final_verdict": "approve",
+  "timestamp": "2026-04-07T12:00:00Z",
+  "research_dossier": { ... },
+  "technical_confirmation": { ... },
+  "tribunal_transcript": { ... },
+  "trade_intent": { ... },
+  "execution_receipt": { ... },
+  "outcome": { ... },
+  "validation": {
+    "overall_score": 1.0,
+    "request": { ... },
+    "response": { ... }
+  }
+}
+```
+
+---
+
+## GET `/treasury/tier-history`
+
+Get historical treasury tier snapshots.
+
+### Query Parameters
+
+| Param | Type | Default | Description |
+|-------|------|---------|-------------|
+| `limit` | int | 50 | Max records to return (1–200) |
+
+### Response `200`
+
+Array of treasury snapshot objects, each containing `current_tier`, `max_position_size`, `daily_loss_cap`, etc.
+
+---
+
+## GET `/analytics/performance`
+
+Get aggregate performance statistics.
+
+### Response `200`
+
+```json
+{
+  "total_trades": 10,
+  "win_rate": 0.6,
+  "avg_pnl": 0.1234,
+  "total_pnl": 1.234,
+  "max_drawdown_pct": 0.05,
+  "best_trade": 0.5,
+  "worst_trade": -0.3,
+  "avg_win": 0.3,
+  "avg_loss": -0.15,
+  "max_consecutive_wins": 4,
+  "max_consecutive_losses": 2
+}
+```
+
+---
+
+## GET `/analytics/pnl-chart`
+
+Get chronological cumulative PnL time series for charting.
+
+### Response `200`
+
+```json
+[
+  {
+    "timestamp": "2026-04-07T12:00:00Z",
+    "pnl": 0.49,
+    "cumulative_pnl": 0.49
+  }
+]
+```
+
+---
+
+## GET `/analytics/scenarios`
+
+Get per-scenario performance breakdown.
+
+### Response `200`
+
+```json
+[
+  {
+    "scenario": "bullish",
+    "trades": 5,
+    "win_rate": 0.6,
+    "total_pnl": 0.82,
+    "avg_pnl": 0.164
+  }
+]
 ```
 
 ---

@@ -20,7 +20,7 @@ cd TradeTribunal
 uv sync --all-extras
 
 # Run the API server (mock mode, no API keys needed)
-uv run uvicorn main:app --port 8000
+uv run uvicorn main:app --port 3000
 
 # Run a trade cycle from the CLI
 uv run python scripts/run_cycle.py --scenario bullish
@@ -30,7 +30,7 @@ uv run python scripts/run_cycle.py --scenario bearish
 uv run python scripts/run_cycle.py --scenario blackout
 uv run python scripts/run_cycle.py --scenario conflicting
 
-# Run tests
+# Run tests (98 tests)
 uv run pytest tests/ -v
 
 # Start the dashboard (separate terminal)
@@ -39,7 +39,7 @@ npm install
 npm run dev
 ```
 
-API is at `http://localhost:8000/api`, dashboard at `http://localhost:5173`.
+API is at `http://localhost:3000/api`, dashboard at `http://localhost:5173`.
 
 See `.env.template` for all configuration options.
 
@@ -205,13 +205,40 @@ Controls how much capital the system is allowed to use.
 Treasury access increases only after clean and validated performance.
 
 ### Execution Adapter
-Submits and monitors orders through Kraken CLI.
+Submits and monitors orders through a pluggable adapter layer.
+- **Mock mode**: simulated fills for testing (default)
+- **Paper mode**: Kraken REST API with validate-only orders
+- **Live mode**: Kraken REST API with real execution
+
+Adapter is selected via `EXCHANGE_MODE` config.
 
 ### Trust Adapter
 Creates signed artifacts and connects them to validation / reputation records.
 
 ### Watchdog / Auditor
-Monitors liveness, incidents, and rule breaches.
+Monitors liveness, incidents, and rule breaches:
+- heartbeat tracking (30s timeout)
+- daily drawdown detection
+- execution mismatch detection
+- blackout violation detection
+- emergency stop capability
+
+Incidents feed into reputation penalties and veto rules.
+
+### Validation Engine
+Runs 4 checkpoint types after each cycle:
+- research completeness
+- risk compliance
+- execution integrity
+- outcome integrity
+
+Overall validation score (0–1) feeds into the reputation formula.
+
+### Identity Registry
+ERC-8004-style agent identity management:
+- auto-registered on startup from wallet address
+- local SQLite registry (production: on-chain contract)
+- deterministic agent ID from wallet address
 
 ---
 
@@ -224,14 +251,16 @@ Monitors liveness, incidents, and rule breaches.
 5. Run Risk Officer checks
 6. Judge returns `approve`, `reject`, or `defer`
 7. If approved:
+   - fetch live ticker from market data adapter
    - create `TradeIntent`
-   - sign intent
-   - submit order
+   - sign intent (EIP-712)
+   - submit order via execution adapter
    - record execution receipt
 8. Create `OutcomeRecord`
-9. Create validation artifacts
-10. Update reputation
-11. Update treasury tier
+9. Run watchdog health checks (heartbeat, drawdown, mismatch, blackout)
+10. Run validation engine (4 checkpoints with evidence hashing)
+11. Update reputation (with live validation score)
+12. Update treasury tier
 
 ---
 
@@ -341,12 +370,15 @@ tests/
 - SQLite first, Postgres later
 
 ### Trading
-- Kraken CLI wrapper or MCP client
+- Pluggable exchange adapters (mock / Kraken paper / Kraken live)
+- Adapter protocols: `MarketDataAdapter` + `ExecutionAdapter`
+- Kraken REST API with HMAC-SHA512 signing, retry, and dry-run
 
 ### Trust
 - EIP-712 typed data signing
-- local artifact storage first
-- chain integration for identity / validation / reputation
+- Local identity registry first (ERC-8004 chain stub ready)
+- 4-checkpoint validation engine with SHA-256 evidence hashing
+- Reputation-linked treasury control
 
 ### Frontend
 - simple dashboard for:

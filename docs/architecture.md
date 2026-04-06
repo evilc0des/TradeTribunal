@@ -1,60 +1,74 @@
 # Architecture
 
-TradeTribunal is a trust-gated autonomous trading agent. It does not assume access to capital — it earns it through verifiable, auditable behavior. Every trade passes through a multi-agent tribunal, gets signed with EIP-712, and feeds back into a reputation system that controls future capital access.
+TradeTribunal is a trust-gated autonomous trading agent. It does not assume access to capital — it earns it through verifiable, auditable behavior. Every trade passes through a multi-agent tribunal, gets signed with EIP-712, validated against 4 checkpoint types, and feeds back into a reputation system that controls future capital access.
 
 ---
 
 ## System Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                          TradeCycle Orchestrator                    │
-│                                                                     │
-│  ┌──────────┐   ┌──────────┐   ┌──────────────────────────────┐   │
-│  │ Research  │──▶│Technical │──▶│         Tribunal Engine       │   │
-│  │  Agent    │   │  Agent   │   │                              │   │
-│  └──────────┘   └──────────┘   │  Prosecutor ──▶ Defense       │   │
-│                                 │       │            │          │   │
-│                                 │       ▼            ▼          │   │
-│                                 │  Risk Officer ──▶ Veto Rules  │   │
-│                                 │       │            │          │   │
-│                                 │       ▼            ▼          │   │
-│                                 │         Judge (verdict)       │   │
-│                                 └──────────┬───────────────────┘   │
-│                                             │                       │
-│                          ┌──────────────────┼──────────────────┐   │
-│                          │  if APPROVE       │  if REJECT/DEFER│   │
-│                          ▼                   ▼                  │   │
-│                   ┌─────────────┐     skip execution            │   │
-│                   │  EIP-712    │                                │   │
-│                   │  Sign Intent│                                │   │
-│                   └──────┬──────┘                                │   │
-│                          ▼                                       │   │
-│                   ┌─────────────┐                                │   │
-│                   │  Execution  │                                │   │
-│                   │  Adapter    │                                │   │
-│                   └──────┬──────┘                                │   │
-│                          ▼                                       │   │
-│                   ┌─────────────┐                                │   │
-│                   │  Outcome    │                                │   │
-│                   │  Record     │                                │   │
-│                   └──────┬──────┘                                │   │
-│                          ▼                                       │   │
-│              ┌───────────┴───────────┐                           │   │
-│              ▼                       ▼                            │   │
-│       ┌────────────┐         ┌────────────┐                      │   │
-│       │ Reputation │         │  Treasury  │                      │   │
-│       │  Scoring   │────────▶│  Manager   │                      │   │
-│       └────────────┘         └────────────┘                      │   │
-│                                                                     │
-│  ┌───────────────────────────────────────────────────────────────┐ │
-│  │                    SQLite Storage Layer                        │ │
-│  │  dossiers │ technicals │ verdicts │ intents │ receipts │ ...  │ │
-│  └───────────────────────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────┐
+│                          TradeCycle Orchestrator                          │
+│                                                                           │
+│  ┌──────────┐   ┌──────────┐   ┌──────────────────────────────┐          │
+│  │ Research  │──▶│Technical │──▶│         Tribunal Engine       │          │
+│  │  Agent    │   │  Agent   │   │                              │          │
+│  └──────────┘   └──────────┘   │  Prosecutor ──▶ Defense       │          │
+│                                 │       │            │          │          │
+│                                 │       ▼            ▼          │          │
+│                                 │  Risk Officer ──▶ Veto Rules  │          │
+│                                 │       │            │          │          │
+│                                 │       ▼            ▼          │          │
+│                                 │         Judge (verdict)       │          │
+│                                 └──────────┬───────────────────┘          │
+│                                             │                              │
+│                          ┌──────────────────┼──────────────────┐          │
+│                          │  if APPROVE       │  if REJECT/DEFER│          │
+│                          ▼                   ▼                  │          │
+│                   ┌─────────────┐     skip execution            │          │
+│                   │  Market Data│                                │          │
+│                   │  Adapter    │                                │          │
+│                   └──────┬──────┘                                │          │
+│                          ▼                                       │          │
+│                   ┌─────────────┐                                │          │
+│                   │  EIP-712    │                                │          │
+│                   │  Sign Intent│                                │          │
+│                   └──────┬──────┘                                │          │
+│                          ▼                                       │          │
+│                   ┌─────────────┐                                │          │
+│                   │  Execution  │                                │          │
+│                   │  Adapter    │                                │          │
+│                   └──────┬──────┘                                │          │
+│                          ▼                                       │          │
+│                   ┌─────────────┐                                │          │
+│                   │  Outcome    │                                │          │
+│                   │  Record     │                                │          │
+│                   └──────┬──────┘                                │          │
+│                          ▼                                       │          │
+│  ┌──────────────┐  ┌─────┴──────┐  ┌────────────┐               │          │
+│  │  Watchdog    │  │ Validation │  │ Reputation  │               │          │
+│  │  Service     │  │  Engine    │──▶│  Scoring   │               │          │
+│  └──────┬───────┘  └────────────┘  └──────┬─────┘               │          │
+│         │                                  ▼                     │          │
+│         │                          ┌────────────┐                │          │
+│         └─────────────────────────▶│  Treasury  │                │          │
+│              incidents              │  Manager   │                │          │
+│                                    └────────────┘                │          │
+│                                                                    │        │
+│  ┌──────────────┐                                                  │        │
+│  │   Identity   │  ERC-8004 agent identity (local registry)        │        │
+│  │   Registry   │  auto-registered on startup                      │        │
+│  └──────────────┘                                                  │        │
+│                                                                    │        │
+│  ┌───────────────────────────────────────────────────────────────┐ │        │
+│  │                    SQLite Storage Layer                        │ │        │
+│  │  dossiers │ technicals │ verdicts │ intents │ receipts │ ...  │ │        │
+│  │  validations │ agent_identities │ incidents │ cycles          │ │        │
+│  └───────────────────────────────────────────────────────────────┘ │        │
+└───────────────────────────────────────────────────────────────────────────┘
          │                                              │
     FastAPI /api                                  React Dashboard
-    (port 8000)                                    (port 5173)
+    (port 3000)                               (port 5173, 4 pages)
 ```
 
 ---
@@ -85,49 +99,65 @@ TradeTribunal/
 │   ├── tribunal.py             # ProsecutorCase, DefenseCase, JudgeVerdict, ...
 │   ├── trade.py                # TradeIntent, ExecutionReceipt
 │   ├── outcome.py              # OutcomeRecord
+│   ├── market.py               # TickerData, Candle, OrderStatus, Position
 │   ├── trust.py                # ReputationSnapshot, ValidationCheckpoint
 │   └── treasury.py             # TreasuryTierSnapshot, IncidentRecord
 │
 ├── execution/                  # Orchestration and execution
 │   ├── orchestrator.py         # TradeCycle — full lifecycle coordinator
 │   ├── tribunal.py             # TribunalEngine — debate orchestration
-│   ├── veto_rules.py           # 5 hard-stop rules
-│   └── mock_executor.py        # MockExecutionAdapter — simulated fills
+│   ├── veto_rules.py           # 7 hard-stop rules
+│   ├── mock_executor.py        # MockMarketDataAdapter + MockExecutionAdapter
+│   └── watchdog.py             # WatchdogService — health monitoring + incidents
 │
 ├── trust/                      # Trust, signing, and capital control
 │   ├── treasury.py             # TreasuryManager — tier promotion/demotion
 │   ├── reputation.py           # Reputation scoring formula
 │   ├── signing.py              # EIP-712 typed data signing
-│   └── wallet.py               # Agent wallet management
+│   ├── wallet.py               # Agent wallet management
+│   ├── validation.py           # ValidationEngine — 4-checkpoint pipeline
+│   ├── identity.py             # AgentIdentity dataclass + IdentityRegistry protocol
+│   ├── local_registry.py       # SQLite-backed identity registry
+│   └── chain_registry.py       # ERC-8004 chain registry stub
 │
 ├── storage/                    # Persistence
 │   ├── database.py             # SQLAlchemy async engine + session
-│   ├── models.py               # 10 ORM table models
+│   ├── models.py               # 12 ORM table models
 │   └── repository.py           # CRUD functions
 │
 ├── connectors/                 # External service adapters
-│   └── llm.py                  # litellm wrapper (multi-provider + mock)
+│   ├── __init__.py             # Adapter factory (create_adapters)
+│   ├── llm.py                  # litellm wrapper (multi-provider + mock)
+│   ├── exchange.py             # MarketDataAdapter + ExecutionAdapter protocols
+│   └── kraken.py               # Kraken REST API adapter (market data + execution)
 │
 ├── api/                        # HTTP API
-│   └── routes.py               # FastAPI router (7 endpoints)
+│   └── routes.py               # FastAPI router (16 endpoints)
 │
 ├── dashboard/                  # React frontend
 │   └── src/
-│       ├── api/client.ts       # Typed API client
-│       ├── pages/Overview.tsx  # Main dashboard page
-│       └── ...
+│       ├── api/client.ts       # Typed API client (16 endpoint functions)
+│       └── pages/
+│           ├── Overview.tsx     # Run cycles, view history
+│           ├── Treasury.tsx     # Tier ladder, promotion/demotion, incidents
+│           ├── TradeDetail.tsx  # Full cycle view with tribunal transcript
+│           └── Analytics.tsx    # Performance stats, PnL chart, scenarios
 │
 ├── scripts/
 │   └── run_cycle.py            # CLI entry point
 │
-├── tests/                      # pytest suite (57 tests)
+├── tests/                      # pytest suite (98 tests)
 │   ├── conftest.py
-│   ├── test_schemas.py
-│   ├── test_tribunal.py
-│   ├── test_treasury.py
-│   ├── test_signing.py
-│   ├── test_veto_rules.py
-│   └── test_orchestrator.py
+│   ├── test_schemas.py         # 20 tests — Pydantic model validation
+│   ├── test_tribunal.py        # 7 tests — tribunal engine logic
+│   ├── test_treasury.py        # 13 tests — tier promotion/demotion
+│   ├── test_signing.py         # 5 tests — EIP-712 signing
+│   ├── test_veto_rules.py      # 12 tests — hard-stop rules
+│   ├── test_orchestrator.py    # 5 tests — full cycle integration
+│   ├── test_exchange_adapter.py # 10 tests — mock adapters
+│   ├── test_watchdog.py        # 11 tests — watchdog service
+│   ├── test_validation.py      # 14 tests — validation engine
+│   └── test_identity.py        # 10 tests — identity registry
 │
 └── docs/
     ├── api.md                  # API reference
@@ -187,7 +217,7 @@ The **Tribunal Engine** orchestrates a structured four-agent debate:
 - Maximum loss per trade and daily loss cap
 - Tier-0 veto (observe-only mode)
 
-**Veto Rules** — five hard-stop checks that override all other logic:
+**Veto Rules** — seven hard-stop checks that override all other logic:
 
 | Rule | Trigger | Effect |
 |------|---------|--------|
@@ -196,6 +226,8 @@ The **Tribunal Engine** orchestrates a structured four-agent debate:
 | Missing Thesis | Empty `directional_thesis` | Immediate reject |
 | Tier Zero | `current_tier == tier_0` | Immediate reject |
 | Confidence Floor | `confidence < 0.20` | Immediate reject |
+| Watchdog Unhealthy | `watchdog.healthy == false` | Immediate reject |
+| Daily Drawdown | Daily PnL < negative drawdown cap | Immediate reject |
 
 **Judge** delivers the final verdict:
 1. Any hard veto → **REJECT**
@@ -218,9 +250,12 @@ When the judge approves:
 ### 5. Execution (if approved)
 
 The signed intent is submitted to the execution adapter:
-- Currently uses `MockExecutionAdapter` which simulates fills with random slippage (−5 to +15 bps) and 0.1% fees
+- In **mock mode**, `MockExecutionAdapter` simulates fills with random slippage (−5 to +15 bps) and 0.1% fees
+- In **paper mode**, `KrakenExecutionAdapter` sends validate-only requests to Kraken REST API
+- In **live mode**, `KrakenExecutionAdapter` submits real orders with HMAC-SHA512 signed requests
+- The adapter is selected via `config.exchange_mode` (`mock`, `paper`, `live`)
+- Market data (ticker/OHLC) is fetched through the corresponding `MarketDataAdapter`
 - Returns an `ExecutionReceipt` with fill price, size, fees, and status
-- Future: Kraken CLI integration for real paper/live trading
 
 ### 6. Outcome Recording
 
@@ -246,7 +281,30 @@ $$\text{score} = 0.30 \cdot S_{pnl} + 0.20 \cdot S_{validation} + 0.15 \cdot S_{
 
 Total score ranges from 0 to 100 and drives treasury tier changes.
 
-### 8. Treasury Tier Update
+### 8. Watchdog Health Check
+
+The **Watchdog Service** runs as a background async loop and monitors system health:
+- **Heartbeat**: Tracks last heartbeat timestamp; reports incident if stale > timeout (default 30s)
+- **Drawdown**: Checks if daily PnL breaches the tier's daily loss cap
+- **Execution Mismatch**: Detects if fill price deviates > 5% from intended entry
+- **Blackout Violation**: Flags trades executed during active macro blackout windows
+
+Incidents detected by the watchdog are persisted, apply reputation penalties, and feed into veto rules (unhealthy watchdog vetoes new trades).
+
+### 9. Validation
+
+The **Validation Engine** runs 4 checkpoint types after each cycle:
+
+| Checkpoint | What it checks |
+|------------|----------------|
+| `research_completeness` | Directional thesis present, confidence > 0, non-empty dossier |
+| `risk_compliance` | Tier compliance, daily risk OK, no vetoes in risk assessment |
+| `execution_integrity` | Slippage ≤ 2%, fill size matches intent |
+| `outcome_integrity` | Entry price matches fill, PnL sign matches direction |
+
+Each checkpoint produces an evidence hash (SHA-256) and pass/fail status. The overall validation score (0–1) feeds directly into the reputation formula's `validation_score` component.
+
+### 10. Treasury Tier Update
 
 The **Treasury Manager** evaluates whether to promote, demote, or hold:
 
@@ -268,12 +326,15 @@ The **Treasury Manager** evaluates whether to promote, demote, or hold:
 | Critical incidents | ≥ 1 |
 | High/critical incidents | ≥ 3 |
 
-### 9. Persistence
+### 11. Persistence
 
 Everything is written to SQLite via SQLAlchemy async:
 - Research dossier, technical confirmation, tribunal transcript
 - Trade intent, execution receipt, outcome
 - Reputation snapshot, treasury tier snapshot
+- Validation records (request + response + scores)
+- Agent identity records (ERC-8004 local registry)
+- Incident records with resolution status
 - Cycle metadata linking all artifacts together
 
 ---
@@ -350,7 +411,7 @@ When `MOCK_LLM=true` (default), all LLM calls return a canned response without h
 
 ## Storage Schema
 
-Ten SQLAlchemy ORM models mapped to SQLite tables:
+Twelve SQLAlchemy ORM models mapped to SQLite tables:
 
 | Table | Key Columns |
 |-------|-------------|
@@ -364,6 +425,8 @@ Ten SQLAlchemy ORM models mapped to SQLite tables:
 | `treasury_tiers` | current_tier, max_position_size, daily_loss_cap, per_trade_max_loss |
 | `incidents` | incident_type, severity, description, penalty_applied, resolved |
 | `cycles` | scenario, final_verdict, links to all artifact IDs, raw_json |
+| `validations` | cycle_id, overall_score, checkpoints_passed, checkpoints_total, request_json, response_json |
+| `agent_identities` | agent_id, name, description, wallet_address, capabilities, status, metadata_uri |
 
 Every table stores a `raw_json` column with the full Pydantic model serialization for lossless reconstruction.
 
@@ -378,8 +441,11 @@ All settings are loaded from environment variables (or `.env` file) via `pydanti
 | `LLM_PROVIDER` | `openai` | `openai`, `anthropic`, or `ollama` |
 | `LLM_MODEL` | `gpt-4o` | Model name for the provider |
 | `MOCK_LLM` | `true` | Use canned responses (no API calls) |
+| `EXCHANGE_MODE` | `mock` | `mock`, `paper`, or `live` |
 | `OPENAI_API_KEY` | — | Required if using OpenAI |
 | `ANTHROPIC_API_KEY` | — | Required if using Anthropic |
+| `KRAKEN_API_KEY` | — | Required for paper/live Kraken trading |
+| `KRAKEN_API_SECRET` | — | Required for paper/live Kraken trading |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./trade_tribunal.db` | Database connection |
 | `CHAIN_ID` | `1` | Ethereum chain ID for EIP-712 |
 | `WALLET_PRIVATE_KEY` | — | Agent wallet key (auto-generates if empty) |
@@ -402,4 +468,4 @@ All settings are loaded from environment variables (or `.env` file) via `pydanti
 | Logging | structlog (JSON) |
 | Frontend | React 19 + Vite + TypeScript + Tailwind CSS v4 |
 | Data fetching | @tanstack/react-query |
-| Testing | pytest + pytest-asyncio (57 tests) |
+| Testing | pytest + pytest-asyncio (98 tests) |

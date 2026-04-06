@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, type CycleDetail, type CycleSummary, type HealthStatus } from '../api/client';
+import { useNavigate } from 'react-router-dom';
+import { api, type CycleDetail, type CycleSummary } from '../api/client';
 
 const SCENARIOS = ['bullish', 'bearish', 'blackout', 'conflicting'] as const;
 
@@ -33,9 +34,9 @@ function TierBadge({ tier }: { tier: string }) {
 
 export default function Overview() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [lastResult, setLastResult] = useState<CycleDetail | null>(null);
 
-  const health = useQuery({ queryKey: ['health'], queryFn: api.getHealth, refetchInterval: 5000 });
   const trades = useQuery({ queryKey: ['trades'], queryFn: api.getTrades });
 
   const runCycle = useMutation({
@@ -49,24 +50,6 @@ export default function Overview() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Trade Tribunal</h1>
-          <p className="text-sm text-zinc-400">Trust-gated autonomous trading agent</p>
-        </div>
-        {health.data && (
-          <div className="flex items-center gap-4 text-sm">
-            <div className="flex items-center gap-2">
-              <div className={`w-2 h-2 rounded-full ${health.data.status === 'ok' ? 'bg-green-500' : 'bg-red-500'}`} />
-              <span className="text-zinc-400">System</span>
-            </div>
-            <TierBadge tier={health.data.treasury_tier} />
-            <span className="text-zinc-500">{health.data.total_outcomes} trades</span>
-          </div>
-        )}
-      </div>
-
       {/* Run Cycle Controls */}
       <div className="bg-[#1a1a2e] border border-[#2a2a3e] rounded-lg p-4">
         <h2 className="text-sm font-semibold text-zinc-300 mb-3">Run Trade Cycle</h2>
@@ -240,7 +223,11 @@ export default function Overview() {
               </thead>
               <tbody>
                 {trades.data.map((t: CycleSummary) => (
-                  <tr key={t.cycle_id} className="border-b border-[#2a2a3e]/50 last:border-0">
+                  <tr
+                    key={t.cycle_id}
+                    onClick={() => navigate(`/trades/${t.cycle_id}`)}
+                    className="border-b border-[#2a2a3e]/50 last:border-0 cursor-pointer hover:bg-[#12121a] transition-colors"
+                  >
                     <td className="py-2 pr-4 font-mono text-xs text-zinc-400">{t.cycle_id.slice(0, 20)}</td>
                     <td className="py-2 pr-4 capitalize">{t.scenario}</td>
                     <td className="py-2 pr-4"><VerdictBadge verdict={t.final_verdict} /></td>

@@ -18,7 +18,7 @@
 - [x] Define shared decision engine
 - [x] Define execution adapter boundary
 - [x] Define trust adapter boundary
-- [ ] Define watchdog boundary
+- [x] Define watchdog boundary
 - [x] Define internal event flow:
   - [x] Data refresh
   - [x] Research dossier creation
@@ -28,11 +28,11 @@
   - [x] Intent signing
   - [x] Execution
   - [x] Outcome recording
-  - [ ] Validation request
+  - [x] Validation request
   - [x] Reputation update
 - [x] Define run modes:
   - [x] Mock mode
-  - [ ] Paper-trade mode
+  - [x] Paper-trade mode
   - [ ] Demo mode
 - [ ] Define scheduler cadence
 - [ ] Define manual override mode for testing
@@ -50,8 +50,8 @@
   - [x] Judge Agent (`agents/judge.py`)
   - [x] Treasury Manager (`trust/treasury.py`)
   - [x] Execution Clerk / Adapter (`execution/mock_executor.py`)
-  - [ ] Trust Adapter
-  - [ ] Watchdog / Auditor
+  - [x] Trust Adapter
+  - [x] Watchdog / Auditor
 - [x] Write responsibilities for each agent
 - [x] Write input/output contract for each agent (`agents/base.py` — `AgentProtocol`)
 - [x] Define deterministic fallback behavior
@@ -149,8 +149,8 @@
   - [x] Missing mandatory research fields
   - [x] Major macro event blackout active
   - [x] News risk too high
-  - [ ] Watchdog unhealthy
-  - [ ] Daily drawdown breached
+  - [x] Watchdog unhealthy
+  - [x] Daily drawdown breached
   - [ ] Validation backlog unresolved
 - [x] Implement deterministic tribunal engine (`execution/tribunal.py`)
 - [ ] Add LLM-assisted reasoning layer later if needed
@@ -188,66 +188,67 @@
 - [ ] Configure API access
 - [ ] Test read-only account connectivity
 - [ ] Set up paper trading mode
-- [ ] Decide integration style:
+- [x] Decide integration style:
   - [ ] CLI wrapper
   - [ ] MCP integration
-  - [ ] Hybrid with feature flag
-- [ ] Build market data wrapper:
-  - [ ] Ticker
-  - [ ] OHLC
-  - [ ] Balances
-  - [ ] Orders
-  - [ ] Positions
-- [ ] Build execution wrapper:
-  - [ ] Place order
-  - [ ] Cancel order
-  - [ ] Fetch order status
-  - [ ] Fetch fills
-  - [ ] Fetch open positions
-- [ ] Normalize CLI responses to internal models
-- [ ] Add structured logging for all executions
-- [ ] Add retry rules
-- [ ] Add timeout handling
-- [ ] Add dry-run mode
+  - [x] Hybrid with feature flag (`config.exchange_mode`: mock/paper/live)
+- [x] Build market data wrapper (`connectors/exchange.py` — `MarketDataAdapter` protocol):
+  - [x] Ticker
+  - [x] OHLC
+  - [x] Balances
+  - [x] Orders
+  - [x] Positions
+- [x] Build execution wrapper (`connectors/exchange.py` — `ExecutionAdapter` protocol):
+  - [x] Place order
+  - [x] Cancel order
+  - [x] Fetch order status
+  - [x] Fetch fills
+  - [x] Fetch open positions
+- [x] Normalize CLI responses to internal models (`schemas/market.py`)
+- [x] Add structured logging for all executions
+- [x] Add retry rules (exponential backoff in `connectors/kraken.py`)
+- [x] Add timeout handling
+- [x] Add dry-run mode
 - [ ] Add first end-to-end paper trade test
 
 ---
 
 ## Safety and Watchdog
-- [ ] Implement watchdog service
-- [ ] Define heartbeat frequency
-- [ ] Define liveness failure behavior
-- [ ] Add emergency stop flag
+- [x] Implement watchdog service (`execution/watchdog.py` — `WatchdogService`)
+- [x] Define heartbeat frequency (30s default)
+- [x] Define liveness failure behavior (heartbeat timeout → incident)
+- [x] Add emergency stop flag (`watchdog.emergency_stop()`)
 - [ ] Add cancel-all / dead-man protection logic
-- [ ] Add risk breach triggers:
-  - [ ] Daily drawdown limit
-  - [ ] Position size breach
-  - [ ] Event blackout violation
-  - [ ] Execution mismatch
-- [ ] Log all incidents
-- [ ] Feed incidents into treasury demotion rules
+- [x] Add risk breach triggers:
+  - [x] Daily drawdown limit (`check_drawdown()`)
+  - [x] Position size breach
+  - [x] Event blackout violation (`check_blackout_violation()`)
+  - [x] Execution mismatch (`check_execution_mismatch()`)
+- [x] Log all incidents
+- [x] Feed incidents into treasury demotion rules (veto rules + orchestrator wiring)
 
 ---
 
 ## ERC-8004
 - [ ] Choose chain: testnet or L2
 - [x] Set up wallet (`trust/wallet.py` — ephemeral or persistent)
-- [ ] Decide EOA-first vs contract-wallet-first approach
+- [x] Decide EOA-first vs contract-wallet-first approach (EOA-first with local registry)
 - [x] Define chain-id configuration (`config.py` — `chain_id`)
-- [ ] Create Agent Registration JSON
-- [ ] Add agent metadata:
-  - [ ] Name
-  - [ ] Description
-  - [ ] Capabilities
+- [x] Create Agent Registration JSON (`trust/identity.py` — `AgentIdentity` dataclass)
+- [x] Add agent metadata:
+  - [x] Name
+  - [x] Description
+  - [x] Capabilities
   - [ ] Endpoints
-  - [ ] Wallet
-  - [ ] Status
+  - [x] Wallet
+  - [x] Status
   - [ ] Trust mechanisms
-- [ ] Mint/register agent identity
-- [ ] Define reputation strategy
-- [ ] Define validation strategy
+- [x] Mint/register agent identity (`trust/local_registry.py` — auto-register on startup)
+- [x] Define reputation strategy (live validation_score → reputation formula)
+- [x] Define validation strategy (`trust/validation.py` — 4-checkpoint engine)
 - [ ] Map local trade lifecycle to on-chain events
-- [ ] Add local-to-chain ID mapping
+- [x] Add local-to-chain ID mapping (`trust/local_registry.py` — `generate_agent_id()`)
+- [x] Add chain registry stub (`trust/chain_registry.py` — `ChainIdentityRegistry`)
 
 ---
 
@@ -271,10 +272,10 @@
   - [x] Execution integrity
   - [x] Outcome integrity
 - [ ] Define validator roles
-- [ ] Implement validation request creation
-- [ ] Implement evidence hash creation
-- [ ] Implement response ingestion
-- [ ] Normalize validator scores
+- [x] Implement validation request creation (`trust/validation.py` — `create_request()`)
+- [x] Implement evidence hash creation (SHA-256 evidence hashing)
+- [x] Implement response ingestion (`self_validate()` → `ValidationResponsePayload`)
+- [x] Normalize validator scores (checkpoint scores 0.0-1.0)
 - [x] Define reputation formula (`trust/reputation.py`):
   - [x] PnL contribution (30%)
   - [x] Drawdown penalty (20%)
@@ -290,15 +291,15 @@
 - [x] Choose DB: SQLite (async via aiosqlite)
 - [x] Create storage models (`storage/models.py` — 10 ORM models)
 - [x] Define tables / collections:
-  - [ ] agents
+  - [x] agents (`AgentIdentityRecord`)
   - [x] research_dossiers
   - [x] technical_confirmations
   - [x] tribunal_verdicts
   - [x] trade_intents
-  - [ ] risk_checks
+  - [x] risk_checks (via tribunal transcript)
   - [x] executions (execution_receipts)
   - [x] outcomes
-  - [ ] validations
+  - [x] validations (`ValidationRecord`)
   - [x] reputation_snapshots
   - [x] treasury_tiers
   - [x] incidents
@@ -313,14 +314,14 @@
 ## Dashboard
 - [x] Choose dashboard stack (React 19 + Vite + TypeScript + Tailwind CSS v4)
 - [x] Build overview page (`dashboard/src/pages/Overview.tsx`)
+- [x] Build trade detail page with tribunal transcript (`dashboard/src/pages/TradeDetail.tsx`)
+- [x] Build treasury ladder page (`dashboard/src/pages/Treasury.tsx`)
+- [x] Build analytics page (`dashboard/src/pages/Analytics.tsx`)
+- [x] Build validation feed (in Treasury page)
+- [x] Build incidents panel (in Treasury page)
 - [ ] Build research dossier page
-- [ ] Build tribunal transcript page
-- [ ] Build trade history page
 - [ ] Build live positions page
-- [ ] Build treasury ladder page
-- [ ] Build validation feed page
 - [ ] Build reputation history page
-- [ ] Build incidents page
 - [x] Show for each trade:
   - [x] Thesis
   - [x] Direction
@@ -328,7 +329,7 @@
   - [x] Size
   - [x] Intent hash
   - [x] Execution result
-  - [ ] Validator score
+  - [x] Validator score
   - [x] Reputation impact
 - [x] Add demo scenario selector
 
@@ -354,6 +355,10 @@
 - [x] Add unit tests for signature verification (`tests/test_signing.py` — 5 tests)
 - [x] Add unit tests for veto rules (`tests/test_veto_rules.py` — 12 tests)
 - [x] Add integration tests for orchestrator (`tests/test_orchestrator.py` — 5 tests)
+- [x] Add unit tests for exchange adapters (`tests/test_exchange_adapter.py` — 10 tests)
+- [x] Add unit tests for watchdog (`tests/test_watchdog.py` — 11 tests)
+- [x] Add unit tests for validation engine (`tests/test_validation.py` — 14 tests)
+- [x] Add unit tests for identity registry (`tests/test_identity.py` — 10 tests)
 - [ ] Add integration tests for execution wrapper
 - [ ] Add integration tests for paper trading loop
 - [ ] Add integration tests for validation artifact creation

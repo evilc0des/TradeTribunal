@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone, timedelta
 
 from schemas.enums import Direction, RegimeLabel
@@ -122,7 +123,9 @@ def get_scenario(name: str) -> ResearchDossier:
     if name not in SCENARIOS:
         available = ", ".join(SCENARIOS.keys())
         raise ValueError(f"Unknown scenario '{name}'. Available: {available}")
-    return SCENARIOS[name].model_copy(deep=True)
+    dossier = SCENARIOS[name].model_copy(deep=True)
+    dossier.id = f"research-{name}-{uuid.uuid4().hex[:8]}"
+    return dossier
 
 
 def list_scenarios() -> list[str]:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone, timedelta
 
 from schemas.enums import AtrRegime, TrendDirection, Direction
@@ -68,4 +69,5 @@ class TechnicalSignalAgent:
             scenario = "bullish"
 
         confirmation = TECHNICAL_SCENARIOS[scenario].model_copy(deep=True)
+        confirmation.id = f"tech-{scenario}-{uuid.uuid4().hex[:8]}"
         return TechnicalAgentOutput(confirmation=confirmation)

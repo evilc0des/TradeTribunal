@@ -3,35 +3,35 @@
 ## Repo Setup
 - [x] Create repository
 - [x] Create branch strategy
-- [ ] Add `.gitignore`
+- [x] Add `.gitignore`
 - [x] Add `README.md`
 - [x] Add `TODO.md`
 - [x] Scaffold folder structure
-- [ ] Create environment configuration template
-- [ ] Add logging configuration
+- [x] Create environment configuration template (`.env.template`)
+- [x] Add logging configuration (`logging_config.py` — structlog JSON)
 - [ ] Add local dev startup scripts
 
 ---
 
 ## Architecture
-- [ ] Create high-level architecture diagram
-- [ ] Define shared decision engine
-- [ ] Define execution adapter boundary
-- [ ] Define trust adapter boundary
+- [x] Create high-level architecture diagram (`docs/architecture.md`)
+- [x] Define shared decision engine
+- [x] Define execution adapter boundary
+- [x] Define trust adapter boundary
 - [ ] Define watchdog boundary
-- [ ] Define internal event flow:
-  - [ ] Data refresh
-  - [ ] Research dossier creation
-  - [ ] Technical confirmation
-  - [ ] Tribunal review
-  - [ ] Treasury check
-  - [ ] Intent signing
-  - [ ] Execution
-  - [ ] Outcome recording
+- [x] Define internal event flow:
+  - [x] Data refresh
+  - [x] Research dossier creation
+  - [x] Technical confirmation
+  - [x] Tribunal review
+  - [x] Treasury check
+  - [x] Intent signing
+  - [x] Execution
+  - [x] Outcome recording
   - [ ] Validation request
-  - [ ] Reputation update
-- [ ] Define run modes:
-  - [ ] Mock mode
+  - [x] Reputation update
+- [x] Define run modes:
+  - [x] Mock mode
   - [ ] Paper-trade mode
   - [ ] Demo mode
 - [ ] Define scheduler cadence
@@ -41,144 +41,144 @@
 ---
 
 ## Agents
-- [ ] Finalize agent list
-  - [ ] Research Agent
-  - [ ] Technical Signal Agent
-  - [ ] Prosecutor Agent
-  - [ ] Defense Agent
-  - [ ] Risk Officer Agent
-  - [ ] Judge Agent
-  - [ ] Treasury Manager
-  - [ ] Execution Clerk / Adapter
+- [x] Finalize agent list
+  - [x] Research Agent (`agents/research.py`)
+  - [x] Technical Signal Agent (`agents/technical.py`)
+  - [x] Prosecutor Agent (`agents/prosecutor.py`)
+  - [x] Defense Agent (`agents/defense.py`)
+  - [x] Risk Officer Agent (`agents/risk_officer.py`)
+  - [x] Judge Agent (`agents/judge.py`)
+  - [x] Treasury Manager (`trust/treasury.py`)
+  - [x] Execution Clerk / Adapter (`execution/mock_executor.py`)
   - [ ] Trust Adapter
   - [ ] Watchdog / Auditor
-- [ ] Write responsibilities for each agent
-- [ ] Write input/output contract for each agent
-- [ ] Define deterministic fallback behavior
-- [ ] Add mock outputs for early testing
+- [x] Write responsibilities for each agent
+- [x] Write input/output contract for each agent (`agents/base.py` — `AgentProtocol`)
+- [x] Define deterministic fallback behavior
+- [x] Add mock outputs for early testing (`agents/research_scenarios.py`)
 
 ---
 
 ## Research Agent
-- [ ] Define Research Agent objective
-- [ ] Define required inputs:
-  - [ ] Open interest
-  - [ ] News events
-  - [ ] Macro event calendar
-  - [ ] Fed decisions / rate events
-  - [ ] Seasonality
-  - [ ] Regime context
+- [x] Define Research Agent objective
+- [x] Define required inputs:
+  - [x] Open interest
+  - [x] News events
+  - [x] Macro event calendar
+  - [x] Fed decisions / rate events
+  - [x] Seasonality
+  - [x] Regime context
 - [ ] Define optional inputs:
   - [ ] Funding or positioning metrics
   - [ ] Risk sentiment proxies
-- [ ] Define research workflow
+- [x] Define research workflow
 - [ ] Build source-priority rules
-- [ ] Define stale-data handling
-- [ ] Define missing-data fallback behavior
-- [ ] Define macro blackout windows
-- [ ] Define news-risk scoring rules
-- [ ] Define regime labels
-- [ ] Define seasonality calculations
-- [ ] Create sample research scenarios
-- [ ] Implement first mocked Research Agent
+- [x] Define stale-data handling
+- [x] Define missing-data fallback behavior
+- [x] Define macro blackout windows
+- [x] Define news-risk scoring rules
+- [x] Define regime labels (`schemas/enums.py` — `RegimeLabel`)
+- [x] Define seasonality calculations
+- [x] Create sample research scenarios (4 scenarios: bullish, bearish, blackout, conflicting)
+- [x] Implement first mocked Research Agent
 - [ ] Replace mock with live connectors later
 
 ---
 
 ## Technical Signal Agent
-- [ ] Define minimal technical layer
-- [ ] Select indicators:
-  - [ ] Higher-timeframe trend filter
-  - [ ] ATR / volatility filter
-  - [ ] One timing trigger
-- [ ] Define entry confirmation rules
-- [ ] Define invalidation rules
-- [ ] Define no-trade conditions
-- [ ] Create `technical_confirmation` output format
-- [ ] Add mock signal generator
+- [x] Define minimal technical layer
+- [x] Select indicators:
+  - [x] Higher-timeframe trend filter
+  - [x] ATR / volatility filter
+  - [x] One timing trigger
+- [x] Define entry confirmation rules
+- [x] Define invalidation rules
+- [x] Define no-trade conditions
+- [x] Create `technical_confirmation` output format (`schemas/technical.py`)
+- [x] Add mock signal generator (4 matching scenarios)
 - [ ] Add replay support for historical candles
 
 ---
 
 ## Schemas
-- [ ] Create schema directory
-- [ ] Define `ResearchDossier`
-- [ ] Define `TechnicalConfirmation`
-- [ ] Define `TribunalVerdict`
-- [ ] Define `RiskCheck`
-- [ ] Define `TradeIntent`
-- [ ] Define `ExecutionReceipt`
-- [ ] Define `OutcomeRecord`
-- [ ] Define `ValidationRequestPayload`
-- [ ] Define `ValidationResponsePayload`
-- [ ] Define `ReputationSnapshot`
-- [ ] Define `TreasuryTierSnapshot`
-- [ ] Define `IncidentRecord`
-- [ ] Add JSON schema validation
+- [x] Create schema directory
+- [x] Define `ResearchDossier` (`schemas/research.py`)
+- [x] Define `TechnicalConfirmation` (`schemas/technical.py`)
+- [x] Define `TribunalVerdict` (`schemas/tribunal.py` — `TribunalTranscript`, `JudgeVerdict`)
+- [x] Define `RiskCheck` (`schemas/tribunal.py` — `RiskAssessment`)
+- [x] Define `TradeIntent` (`schemas/trade.py`)
+- [x] Define `ExecutionReceipt` (`schemas/trade.py`)
+- [x] Define `OutcomeRecord` (`schemas/outcome.py`)
+- [x] Define `ValidationRequestPayload` (`schemas/trust.py`)
+- [x] Define `ValidationResponsePayload` (`schemas/trust.py`)
+- [x] Define `ReputationSnapshot` (`schemas/trust.py`)
+- [x] Define `TreasuryTierSnapshot` (`schemas/treasury.py`)
+- [x] Define `IncidentRecord` (`schemas/treasury.py`)
+- [x] Add JSON schema validation (Pydantic v2)
 - [ ] Add versioning for schemas
 
 ---
 
 ## Tribunal Logic
-- [ ] Define tribunal flow
-- [ ] Define verdict types:
-  - [ ] Approve
-  - [ ] Reject
-  - [ ] Defer
-- [ ] Define Prosecutor output:
-  - [ ] Thesis
-  - [ ] Direction
-  - [ ] Catalyst
-  - [ ] Invalidation
-- [ ] Define Defense output:
-  - [ ] Counterarguments
-  - [ ] Data quality objections
-  - [ ] Event-risk objections
-  - [ ] Delay / reject recommendation
-- [ ] Define Risk Officer output:
-  - [ ] Position size
-  - [ ] Stop
-  - [ ] Max loss
-  - [ ] Treasury tier check
-  - [ ] Daily risk check
-- [ ] Define Judge output:
-  - [ ] Final verdict
-  - [ ] Reasoning summary
-  - [ ] Required conditions
-- [ ] Define hard veto rules:
-  - [ ] Missing mandatory research fields
-  - [ ] Major macro event blackout active
-  - [ ] News risk too high
+- [x] Define tribunal flow
+- [x] Define verdict types:
+  - [x] Approve
+  - [x] Reject
+  - [x] Defer
+- [x] Define Prosecutor output:
+  - [x] Thesis
+  - [x] Direction
+  - [x] Catalyst
+  - [x] Invalidation
+- [x] Define Defense output:
+  - [x] Counterarguments
+  - [x] Data quality objections
+  - [x] Event-risk objections
+  - [x] Delay / reject recommendation
+- [x] Define Risk Officer output:
+  - [x] Position size
+  - [x] Stop
+  - [x] Max loss
+  - [x] Treasury tier check
+  - [x] Daily risk check
+- [x] Define Judge output:
+  - [x] Final verdict
+  - [x] Reasoning summary
+  - [x] Required conditions
+- [x] Define hard veto rules (`execution/veto_rules.py`):
+  - [x] Missing mandatory research fields
+  - [x] Major macro event blackout active
+  - [x] News risk too high
   - [ ] Watchdog unhealthy
   - [ ] Daily drawdown breached
   - [ ] Validation backlog unresolved
-- [ ] Implement deterministic tribunal engine
+- [x] Implement deterministic tribunal engine (`execution/tribunal.py`)
 - [ ] Add LLM-assisted reasoning layer later if needed
-- [ ] Build transcript generator for dashboard
+- [x] Build transcript generator for dashboard
 
 ---
 
 ## Treasury Manager
-- [ ] Define treasury philosophy: capital must be earned
-- [ ] Create treasury ladder:
-  - [ ] Tier 0: observe only
-  - [ ] Tier 1: tiny size
-  - [ ] Tier 2: small size
-  - [ ] Tier 3: moderate size
-- [ ] Define promotion conditions
-- [ ] Define demotion conditions
+- [x] Define treasury philosophy: capital must be earned
+- [x] Create treasury ladder:
+  - [x] Tier 0: observe only
+  - [x] Tier 1: tiny size (0.001 BTC, $50/day, $25/trade)
+  - [x] Tier 2: small size (0.005 BTC, $150/day, $75/trade)
+  - [x] Tier 3: moderate size (0.01 BTC, $300/day, $150/trade)
+- [x] Define promotion conditions (>=5 trades, score >=60, win rate >=55%, drawdown <=10%)
+- [x] Define demotion conditions (score <30, drawdown >10%, critical incidents)
 - [ ] Define freeze conditions
-- [ ] Define incident penalties:
-  - [ ] Missed heartbeat
-  - [ ] Emergency cancel
-  - [ ] Stop override
-  - [ ] Missing artifact
-  - [ ] Invalid signature
-- [ ] Define risk sizing per tier
-- [ ] Define daily loss cap
-- [ ] Define per-trade max loss
-- [ ] Implement treasury update function
-- [ ] Create treasury audit log
+- [x] Define incident penalties:
+  - [x] Missed heartbeat (medium — 5 pts)
+  - [x] Emergency cancel
+  - [x] Stop override
+  - [x] Missing artifact
+  - [x] Invalid signature
+- [x] Define risk sizing per tier
+- [x] Define daily loss cap
+- [x] Define per-trade max loss
+- [x] Implement treasury update function (`trust/treasury.py` — `TreasuryManager.update_tier()`)
+- [x] Create treasury audit log (stored in DB)
 
 ---
 
@@ -231,9 +231,9 @@
 
 ## ERC-8004
 - [ ] Choose chain: testnet or L2
-- [ ] Set up wallet
+- [x] Set up wallet (`trust/wallet.py` — ephemeral or persistent)
 - [ ] Decide EOA-first vs contract-wallet-first approach
-- [ ] Define chain-id configuration
+- [x] Define chain-id configuration (`config.py` — `chain_id`)
 - [ ] Create Agent Registration JSON
 - [ ] Add agent metadata:
   - [ ] Name
@@ -252,56 +252,56 @@
 ---
 
 ## Signatures and Typed Data
-- [ ] Define EIP-712 domain
-- [ ] Define typed data for `TradeIntent`
+- [x] Define EIP-712 domain (`TradeTribunal v1`)
+- [x] Define typed data for `TradeIntent`
 - [ ] Define typed data for attestations
-- [ ] Implement signing flow
-- [ ] Implement verification flow
-- [ ] Add chain-id binding
+- [x] Implement signing flow (`trust/signing.py` — `sign_intent()`)
+- [x] Implement verification flow (`trust/signing.py` — `verify_intent()`)
+- [x] Add chain-id binding
 - [ ] Plan EIP-1271 compatibility
-- [ ] Add signature tests
-- [ ] Add invalid-signature test cases
+- [x] Add signature tests (`tests/test_signing.py`)
+- [x] Add invalid-signature test cases (wrong address rejection)
 
 ---
 
 ## Validation and Reputation
-- [ ] Define validation checkpoints:
-  - [ ] Research completeness
-  - [ ] Risk compliance
-  - [ ] Execution integrity
-  - [ ] Outcome integrity
+- [x] Define validation checkpoints:
+  - [x] Research completeness
+  - [x] Risk compliance
+  - [x] Execution integrity
+  - [x] Outcome integrity
 - [ ] Define validator roles
 - [ ] Implement validation request creation
 - [ ] Implement evidence hash creation
 - [ ] Implement response ingestion
 - [ ] Normalize validator scores
-- [ ] Define reputation formula:
-  - [ ] PnL contribution
-  - [ ] Drawdown penalty
-  - [ ] Validation quality contribution
-  - [ ] Incident penalty
-  - [ ] Consistency bonus
-- [ ] Implement reputation snapshots
-- [ ] Implement treasury-tier updates from reputation changes
+- [x] Define reputation formula (`trust/reputation.py`):
+  - [x] PnL contribution (30%)
+  - [x] Drawdown penalty (20%)
+  - [x] Validation quality contribution (20%)
+  - [x] Incident penalty (15%)
+  - [x] Consistency bonus (15%)
+- [x] Implement reputation snapshots
+- [x] Implement treasury-tier updates from reputation changes
 
 ---
 
 ## Storage
-- [ ] Choose DB: SQLite or Postgres
-- [ ] Create storage models
-- [ ] Define tables / collections:
+- [x] Choose DB: SQLite (async via aiosqlite)
+- [x] Create storage models (`storage/models.py` — 10 ORM models)
+- [x] Define tables / collections:
   - [ ] agents
-  - [ ] research_dossiers
-  - [ ] technical_confirmations
-  - [ ] tribunal_verdicts
-  - [ ] trade_intents
+  - [x] research_dossiers
+  - [x] technical_confirmations
+  - [x] tribunal_verdicts
+  - [x] trade_intents
   - [ ] risk_checks
-  - [ ] executions
-  - [ ] outcomes
+  - [x] executions (execution_receipts)
+  - [x] outcomes
   - [ ] validations
-  - [ ] reputation_snapshots
-  - [ ] treasury_tiers
-  - [ ] incidents
+  - [x] reputation_snapshots
+  - [x] treasury_tiers
+  - [x] incidents
   - [ ] public_updates
 - [ ] Add artifact storage strategy
 - [ ] Add hashing strategy for evidence files
@@ -311,8 +311,8 @@
 ---
 
 ## Dashboard
-- [ ] Choose dashboard stack
-- [ ] Build overview page
+- [x] Choose dashboard stack (React 19 + Vite + TypeScript + Tailwind CSS v4)
+- [x] Build overview page (`dashboard/src/pages/Overview.tsx`)
 - [ ] Build research dossier page
 - [ ] Build tribunal transcript page
 - [ ] Build trade history page
@@ -321,23 +321,24 @@
 - [ ] Build validation feed page
 - [ ] Build reputation history page
 - [ ] Build incidents page
-- [ ] Show for each trade:
-  - [ ] Thesis
-  - [ ] Direction
-  - [ ] Verdict
-  - [ ] Size
-  - [ ] Intent hash
-  - [ ] Execution result
+- [x] Show for each trade:
+  - [x] Thesis
+  - [x] Direction
+  - [x] Verdict
+  - [x] Size
+  - [x] Intent hash
+  - [x] Execution result
   - [ ] Validator score
-  - [ ] Reputation impact
-- [ ] Add demo scenario selector
+  - [x] Reputation impact
+- [x] Add demo scenario selector
 
 ---
 
 ## Demo Scenarios
-- [ ] Create approved trade scenario
-- [ ] Create rejected trade due to macro blackout
-- [ ] Create deferred trade due to conflicting evidence
+- [x] Create approved trade scenario (bullish — post-FOMC dovish)
+- [x] Create rejected trade due to macro blackout (blackout — NFP imminent)
+- [x] Create deferred trade due to conflicting evidence (conflicting — mixed ECB)
+- [x] Create approved short scenario (bearish — hawkish CPI)
 - [ ] Create treasury promotion scenario
 - [ ] Create treasury demotion scenario
 - [ ] Create execution failure scenario
@@ -347,34 +348,45 @@
 ---
 
 ## Testing
-- [ ] Add unit tests for schemas
-- [ ] Add unit tests for tribunal logic
-- [ ] Add unit tests for treasury rules
-- [ ] Add unit tests for signature verification
+- [x] Add unit tests for schemas (`tests/test_schemas.py` — 20 tests)
+- [x] Add unit tests for tribunal logic (`tests/test_tribunal.py` — 7 tests)
+- [x] Add unit tests for treasury rules (`tests/test_treasury.py` — 13 tests)
+- [x] Add unit tests for signature verification (`tests/test_signing.py` — 5 tests)
+- [x] Add unit tests for veto rules (`tests/test_veto_rules.py` — 12 tests)
+- [x] Add integration tests for orchestrator (`tests/test_orchestrator.py` — 5 tests)
 - [ ] Add integration tests for execution wrapper
 - [ ] Add integration tests for paper trading loop
 - [ ] Add integration tests for validation artifact creation
 - [ ] Add failure tests:
   - [ ] Missing research fields
-  - [ ] Invalid signature
+  - [x] Invalid signature (test_signing.py — reject wrong address)
   - [ ] Kraken execution failure
   - [ ] Duplicate trade intent
   - [ ] Watchdog timeout
-  - [ ] Event blackout breach
-- [ ] Add fixture data for sample research cases
+  - [x] Event blackout breach (test_tribunal.py + test_veto_rules.py)
+- [x] Add fixture data for sample research cases (`agents/research_scenarios.py`)
 - [ ] Add regression tests for known edge cases
+
+---
+
+## Documentation
+- [x] API reference (`docs/api.md`)
+- [x] Architecture documentation (`docs/architecture.md`)
+- [x] README quickstart section
+- [ ] Create architecture graphic (visual diagram)
+- [ ] Create daily build log format
 
 ---
 
 ## Build-in-Public
 - [ ] Create public repo structure
-- [ ] Add polished README sections:
-  - [ ] Problem
-  - [ ] Solution
-  - [ ] Architecture
-  - [ ] Trust model
-  - [ ] Risk controls
-  - [ ] Demo flow
+- [x] Add polished README sections:
+  - [x] Problem
+  - [x] Solution
+  - [x] Architecture
+  - [x] Trust model
+  - [x] Risk controls
+  - [x] Demo flow
 - [ ] Create architecture graphic
 - [ ] Create daily build log format
 - [ ] Create X / LinkedIn posting template
@@ -386,22 +398,26 @@
 
 ---
 
-## P0 - Immediate Next Tasks
-- [ ] Write README one-pager
-- [ ] Freeze MVP scope
-- [ ] Scaffold repo structure
+## P0 - Immediate Next Tasks — COMPLETE
+- [x] Write README one-pager
+- [x] Freeze MVP scope
+- [x] Scaffold repo structure
 - [ ] Install and test Kraken CLI
-- [ ] Define first schemas:
-  - [ ] `ResearchDossier`
-  - [ ] `TribunalVerdict`
-  - [ ] `TradeIntent`
-  - [ ] `ExecutionReceipt`
-- [ ] Implement mocked Research Agent with sample macro scenarios
-- [ ] Implement deterministic Prosecutor / Defense / Risk Officer / Judge
-- [ ] Run first mocked tribunal cycle
-- [ ] Add treasury tier logic
-- [ ] Add intent signing
-- [ ] Build first dashboard page
+- [x] Define first schemas:
+  - [x] `ResearchDossier`
+  - [x] `TribunalVerdict`
+  - [x] `TradeIntent`
+  - [x] `ExecutionReceipt`
+- [x] Implement mocked Research Agent with sample macro scenarios
+- [x] Implement deterministic Prosecutor / Defense / Risk Officer / Judge
+- [x] Run first mocked tribunal cycle
+- [x] Add treasury tier logic
+- [x] Add intent signing
+- [x] Build first dashboard page
+- [x] Add API backend (FastAPI)
+- [x] Add storage layer (SQLAlchemy async + SQLite)
+- [x] Add test suite (57 tests passing)
+- [x] Write API and architecture docs
 
 ---
 

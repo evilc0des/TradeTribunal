@@ -25,12 +25,7 @@ async def llm_call(
 
     import litellm
 
-    resolved_model = model or settings.llm_model
-    # litellm uses provider/model format for non-OpenAI providers
-    if settings.llm_provider == "anthropic" and not resolved_model.startswith("anthropic/"):
-        resolved_model = f"anthropic/{resolved_model}"
-    elif settings.llm_provider == "ollama" and not resolved_model.startswith("ollama/"):
-        resolved_model = f"ollama/{resolved_model}"
+    resolved_model = f"{settings.llm_provider}/{settings.llm_model}"
 
     log.info("llm_call", model=resolved_model, temperature=temperature)
 

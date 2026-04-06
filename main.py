@@ -3,16 +3,46 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.routes import router
+from api.routes import router, get_trade_cycle
+from execution.watchdog import WatchdogService
 from logging_config import setup_logging
 from storage.database import init_db
+from trust.identity import AgentIdentity
+from trust.local_registry import LocalIdentityRegistry, generate_agent_id
+from trust.wallet import get_wallet_address
+
+_watchdog = WatchdogService(heartbeat_interval=30.0)
+_registry = LocalIdentityRegistry()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     setup_logging()
     await init_db()
+
+    # Auto-register agent identity
+    wallet_addr = get_wallet_address()
+    agent_id = generate_agent_id(wallet_addr)
+    identity = AgentIdentity(
+        agent_id=agent_id,
+        name="TradeTribunal v1",
+        description="Trust-gated autonomous trading agent",
+        capabilities=["research", "tribunal", "execution", "signing"],
+        wallet_address=wallet_addr,
+        status="active",
+    )
+    await _registry.register(identity)
+
+    # Start watchdog
+    _watchdog.start()
+
+    # Inject watchdog into trade cycle
+    cycle = get_trade_cycle()
+    cycle.watchdog = _watchdog
+
     yield
+
+    _watchdog.stop()
 
 
 app = FastAPI(

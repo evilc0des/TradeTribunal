@@ -14,6 +14,7 @@ from schemas.treasury import IncidentRecord, TreasuryTierSnapshot
 from schemas.tribunal import TribunalTranscript
 from schemas.trust import ReputationSnapshot
 from storage.models import (
+    AgentIdentityRecord,
     CycleRecord,
     ExecutionReceiptRecord,
     IncidentRecordDB,
@@ -24,6 +25,7 @@ from storage.models import (
     TradeIntentRecord,
     TreasuryTierRecord,
     TribunalVerdictRecord,
+    ValidationRecord,
 )
 
 log = get_logger("repository")
@@ -291,3 +293,119 @@ async def get_all_outcomes(session: AsyncSession) -> list[OutcomeRecordDB]:
         select(OutcomeRecordDB).order_by(OutcomeRecordDB.timestamp.desc())
     )
     return list(result.scalars().all())
+
+
+# --- Validation ---
+
+async def save_validation(
+    session: AsyncSession,
+    cycle_id: str,
+    request: "ValidationRequestPayload",
+    response: "ValidationResponsePayload",
+) -> str:
+    from schemas.trust import ValidationRequestPayload, ValidationResponsePayload
+
+    record_id = _gen_id("val-")
+    passed = sum(1 for cp in request.checkpoints if cp.passed)
+    record = ValidationRecord(
+        id=record_id,
+        cycle_id=cycle_id,
+        overall_score=response.overall_score,
+        checkpoints_passed=passed,
+        checkpoints_total=len(request.checkpoints),
+        request_json=request.model_dump_json(),
+        response_json=response.model_dump_json(),
+    )
+    session.add(record)
+    await session.flush()
+    return record_id
+
+
+async def get_validations(session: AsyncSession, limit: int = 50) -> list[ValidationRecord]:
+    result = await session.execute(
+        select(ValidationRecord).order_by(ValidationRecord.timestamp.desc()).limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def get_validation_by_cycle(session: AsyncSession, cycle_id: str) -> ValidationRecord | None:
+    result = await session.execute(
+        select(ValidationRecord).where(ValidationRecord.cycle_id == cycle_id)
+    )
+    return result.scalar_one_or_none()
+
+
+# --- Identity ---
+
+async def save_identity(session: AsyncSession, identity: AgentIdentityRecord) -> str:
+    session.add(identity)
+    await session.flush()
+    return identity.id
+
+
+async def get_identity_by_agent_id(session: AsyncSession, agent_id: str) -> AgentIdentityRecord | None:
+    result = await session.execute(
+        select(AgentIdentityRecord).where(AgentIdentityRecord.agent_id == agent_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_all_identities(session: AsyncSession) -> list[AgentIdentityRecord]:
+    result = await session.execute(select(AgentIdentityRecord))
+    return list(result.scalars().all())
+
+
+# --- Analytics ---
+
+async def get_treasury_tier_history(session: AsyncSession, limit: int = 50) -> list[TreasuryTierRecord]:
+    result = await session.execute(
+        select(TreasuryTierRecord).order_by(TreasuryTierRecord.timestamp.desc()).limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def get_outcome_by_id(session: AsyncSession, outcome_id: str) -> OutcomeRecordDB | None:
+    result = await session.execute(
+        select(OutcomeRecordDB).where(OutcomeRecordDB.id == outcome_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_intent_by_id(session: AsyncSession, intent_id: str) -> TradeIntentRecord | None:
+    result = await session.execute(
+        select(TradeIntentRecord).where(TradeIntentRecord.id == intent_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_execution_by_id(session: AsyncSession, exec_id: str) -> ExecutionReceiptRecord | None:
+    result = await session.execute(
+        select(ExecutionReceiptRecord).where(ExecutionReceiptRecord.id == exec_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_research_by_id(session: AsyncSession, research_id: str) -> ResearchDossierRecord | None:
+    result = await session.execute(
+        select(ResearchDossierRecord).where(ResearchDossierRecord.id == research_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_technical_by_id(session: AsyncSession, tech_id: str) -> TechnicalConfirmationRecord | None:
+    result = await session.execute(
+        select(TechnicalConfirmationRecord).where(TechnicalConfirmationRecord.id == tech_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def resolve_incident(session: AsyncSession, incident_id: str) -> bool:
+    result = await session.execute(
+        select(IncidentRecordDB).where(IncidentRecordDB.id == incident_id)
+    )
+    record = result.scalar_one_or_none()
+    if record:
+        record.resolved = True
+        await session.flush()
+        return True
+    return False

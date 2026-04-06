@@ -6,8 +6,11 @@ from dataclasses import dataclass, field
 
 from agents.research import ResearchAgent
 from agents.technical import TechnicalSignalAgent
-from execution.mock_executor import MockExecutionAdapter
+from connectors import create_adapters
+from connectors.exchange import ExecutionAdapter, MarketDataAdapter
+from execution.mock_executor import MockExecutionAdapter, MockMarketDataAdapter
 from execution.tribunal import TribunalEngine
+from execution.watchdog import WatchdogService
 from logging_config import get_logger
 from schemas.enums import Direction, ExitReason, TreasuryTier, Verdict
 from schemas.outcome import OutcomeRecord
@@ -16,28 +19,28 @@ from schemas.technical import TechnicalConfirmation
 from schemas.trade import ExecutionReceipt, TradeIntent
 from schemas.treasury import TreasuryTierSnapshot
 from schemas.tribunal import TribunalTranscript
-from schemas.trust import ReputationSnapshot
+from schemas.trust import ReputationSnapshot, ValidationRequestPayload, ValidationResponsePayload
 from storage.database import get_session_factory, init_db
 from storage.repository import (
     save_cycle,
     save_dossier,
     save_execution,
+    save_incident,
     save_intent,
     save_outcome,
     save_reputation,
     save_technical,
     save_treasury_tier,
+    save_validation,
     save_verdict,
 )
 from trust.reputation import calculate_reputation
 from trust.signing import sign_intent
 from trust.treasury import TreasuryManager
+from trust.validation import ValidationEngine
 from trust.wallet import get_wallet
 
 log = get_logger("orchestrator")
-
-# Mock BTC price for demo
-MOCK_BTC_PRICE = 67000.0
 
 
 @dataclass
@@ -53,6 +56,8 @@ class CycleResult:
     outcome: OutcomeRecord | None = None
     reputation: ReputationSnapshot | None = None
     treasury_snapshot: TreasuryTierSnapshot | None = None
+    validation_request: ValidationRequestPayload | None = None
+    validation_response: ValidationResponsePayload | None = None
     errors: list[str] = field(default_factory=list)
 
 
@@ -60,13 +65,25 @@ class TradeCycle:
     def __init__(
         self,
         treasury_manager: TreasuryManager | None = None,
-        executor: MockExecutionAdapter | None = None,
+        executor: ExecutionAdapter | None = None,
+        market_data: MarketDataAdapter | None = None,
+        watchdog: WatchdogService | None = None,
     ) -> None:
         self.research_agent = ResearchAgent()
         self.technical_agent = TechnicalSignalAgent()
         self.tribunal = TribunalEngine()
         self.treasury = treasury_manager or TreasuryManager(TreasuryTier.TIER_1)
-        self.executor = executor or MockExecutionAdapter()
+        self.validation_engine = ValidationEngine()
+        self.watchdog = watchdog or WatchdogService()
+
+        if executor is None or market_data is None:
+            _md, _ex = create_adapters()
+            self.executor: ExecutionAdapter = executor or _ex
+            self.market_data: MarketDataAdapter = market_data or _md
+        else:
+            self.executor = executor
+            self.market_data = market_data
+
         self.outcomes: list[OutcomeRecord] = []
         self.incidents = []
 
@@ -105,15 +122,19 @@ class TradeCycle:
         # 5. If approved, sign intent, execute, record outcome
         if transcript.final_verdict == Verdict.APPROVE:
             try:
+                # Fetch current price from market data adapter
+                ticker = await self.market_data.get_ticker(dossier.asset)
+                current_price = ticker.last
+
                 # Create trade intent
                 intent = TradeIntent(
                     id=f"intent-{uuid.uuid4().hex[:12]}",
                     tribunal_id=transcript.id,
                     asset=dossier.asset,
                     direction=dossier.direction,
-                    entry_price=MOCK_BTC_PRICE,
+                    entry_price=current_price,
                     stop_price=technical.invalidation_price,
-                    take_profit=self._calc_take_profit(dossier.direction, MOCK_BTC_PRICE, technical.invalidation_price),
+                    take_profit=self._calc_take_profit(dossier.direction, current_price, technical.invalidation_price),
                     size=transcript.risk_assessment.position_size,
                 )
 
@@ -143,18 +164,55 @@ class TradeCycle:
                 log.error("execution_error", cycle_id=cycle_id, error=str(e))
                 result.errors.append(str(e))
 
-        # 6. Update reputation
+        # 6. Watchdog: heartbeat + cycle health checks
+        self.watchdog.heartbeat()
+        cycle_incidents = self.watchdog.check_cycle_health(
+            intent=result.trade_intent,
+            receipt=result.execution_receipt,
+            treasury=treasury_snapshot,
+            outcomes=self.outcomes,
+            blackout_active=dossier.blackout_active,
+        )
+        for incident in cycle_incidents:
+            self.incidents.append(incident)
+            self.treasury.apply_incident(incident)
+
+        # 7. Validation
+        validation_score = 0.5  # default
+        try:
+            checkpoints = self.validation_engine.create_checkpoints(
+                dossier=dossier,
+                transcript=transcript,
+                treasury=treasury_snapshot,
+                intent=result.trade_intent,
+                receipt=result.execution_receipt,
+                outcome=result.outcome,
+            )
+            val_request = self.validation_engine.create_request(
+                trade_intent_id=result.trade_intent.id if result.trade_intent else cycle_id,
+                checkpoints=checkpoints,
+            )
+            val_response = self.validation_engine.self_validate(val_request)
+            result.validation_request = val_request
+            result.validation_response = val_response
+            validation_score = val_response.overall_score
+        except Exception as e:
+            log.error("validation_error", cycle_id=cycle_id, error=str(e))
+            result.errors.append(f"Validation failed: {e}")
+
+        # 8. Update reputation with real validation score
         reputation = calculate_reputation(
             outcomes=self.outcomes,
             incidents=self.incidents,
+            validation_score=validation_score,
         )
         result.reputation = reputation
 
-        # 7. Update treasury tier
+        # 9. Update treasury tier
         self.treasury.update_tier(reputation, self.incidents)
         result.treasury_snapshot = self.treasury.get_snapshot()
 
-        # 8. Persist to DB
+        # 10. Persist to DB
         await self._persist(result)
 
         log.info(
@@ -163,6 +221,8 @@ class TradeCycle:
             verdict=transcript.final_verdict,
             treasury_tier=self.treasury.current_tier,
             reputation_score=reputation.total_score,
+            validation_score=validation_score,
+            incidents_this_cycle=len(cycle_incidents),
         )
 
         return result
@@ -241,6 +301,13 @@ class TradeCycle:
                         await save_reputation(session, result.reputation)
                     if result.treasury_snapshot:
                         await save_treasury_tier(session, result.treasury_snapshot)
+                    if result.validation_request and result.validation_response:
+                        await save_validation(
+                            session,
+                            cycle_id=result.cycle_id,
+                            request=result.validation_request,
+                            response=result.validation_response,
+                        )
 
                     await save_cycle(
                         session,

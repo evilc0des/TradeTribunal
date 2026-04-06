@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     kraken_api_key: str = ""
     kraken_api_secret: str = ""
 
+    # Exchange mode: "mock", "paper", "live"
+    exchange_mode: str = "mock"
+
     # Database
     database_url: str = "sqlite+aiosqlite:///./trade_tribunal.db"
 

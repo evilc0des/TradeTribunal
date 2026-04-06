@@ -100,7 +100,7 @@ class TestRunAllVetoChecks:
     def test_clean_scenario_all_pass(self, clean_dossier, clean_technical, treasury_t1):
         results = run_veto_checks(clean_dossier, clean_technical, treasury_t1)
         assert all(r.passed for r in results)
-        assert len(results) == 5
+        assert len(results) == 7
 
     def test_blackout_scenario_has_failures(self, clean_technical):
         dossier = ResearchDossier(

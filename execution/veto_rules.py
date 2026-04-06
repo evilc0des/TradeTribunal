@@ -57,6 +57,30 @@ def check_confidence_floor(dossier: ResearchDossier, **_) -> VetoResult:
     return VetoResult(rule_name="confidence_floor", passed=True)
 
 
+def check_watchdog_healthy(watchdog=None, **_) -> VetoResult:
+    if watchdog is not None and not watchdog.healthy:
+        return VetoResult(
+            rule_name="watchdog_unhealthy",
+            passed=False,
+            reason="Watchdog reports system unhealthy — trading suspended",
+        )
+    return VetoResult(rule_name="watchdog_unhealthy", passed=True)
+
+
+def check_daily_drawdown(treasury: TreasuryTierSnapshot = None, daily_pnl: float = 0.0, **_) -> VetoResult:
+    if treasury and treasury.daily_loss_cap > 0 and daily_pnl < 0:
+        if abs(daily_pnl) >= treasury.daily_loss_cap:
+            return VetoResult(
+                rule_name="daily_drawdown_breached",
+                passed=False,
+                reason=(
+                    f"Daily PnL ${daily_pnl:,.2f} has breached daily loss cap "
+                    f"${treasury.daily_loss_cap:,.2f}"
+                ),
+            )
+    return VetoResult(rule_name="daily_drawdown_breached", passed=True)
+
+
 # Ordered list of all veto checks
 VETO_RULES = [
     check_blackout,
@@ -64,6 +88,8 @@ VETO_RULES = [
     check_missing_thesis,
     check_treasury_tier,
     check_confidence_floor,
+    check_watchdog_healthy,
+    check_daily_drawdown,
 ]
 
 
@@ -71,9 +97,17 @@ def run_veto_checks(
     dossier: ResearchDossier,
     technical: TechnicalConfirmation,
     treasury: TreasuryTierSnapshot,
+    watchdog=None,
+    daily_pnl: float = 0.0,
 ) -> list[VetoResult]:
     results = []
     for rule in VETO_RULES:
-        result = rule(dossier=dossier, technical=technical, treasury=treasury)
+        result = rule(
+            dossier=dossier,
+            technical=technical,
+            treasury=treasury,
+            watchdog=watchdog,
+            daily_pnl=daily_pnl,
+        )
         results.append(result)
     return results

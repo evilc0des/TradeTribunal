@@ -15,12 +15,17 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     anthropic_api_key: str = ""
 
-    # Kraken (P1)
+    # Exchange
+    exchange_provider: str = "binance"  # "binance", "kraken"
+    exchange_mode: str = "mock"  # "mock", "paper", "live"
+    exchange_api_key: str = ""
+    exchange_api_secret: str = ""
+    exchange_quote_currency: str = ""  # e.g. "USDT", "USD", "INR"; defaults per provider
+    binance_trading_mode: str = "spot"  # "spot", "futures"
+
+    # Legacy Kraken fields (fallback for exchange_api_key/secret)
     kraken_api_key: str = ""
     kraken_api_secret: str = ""
-
-    # Exchange mode: "mock", "paper", "live"
-    exchange_mode: str = "mock"
 
     # Database
     database_url: str = "sqlite+aiosqlite:///./trade_tribunal.db"

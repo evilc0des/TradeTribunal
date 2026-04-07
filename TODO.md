@@ -182,7 +182,26 @@
 
 ---
 
-## Kraken Integration
+## Exchange Integration
+- [x] Make system exchange-agnostic (provider-based config)
+- [x] Add `exchange_provider` config field (`"binance"`, `"kraken"`)
+- [x] Add generic `exchange_api_key` / `exchange_api_secret` fields
+- [x] Add `exchange_quote_currency` field (configurable per exchange)
+- [x] Update adapter factory to route by provider
+
+### Binance
+- [x] Implement `BinanceMarketDataAdapter` (spot + futures)
+- [x] Implement `BinanceExecutionAdapter` (spot + futures)
+- [x] HMAC-SHA256 signature generation
+- [x] Spot base URL (`api.binance.com`)
+- [x] Futures base URL (`fapi.binance.com`)
+- [x] Paper mode via testnet URLs (`testnet.binance.vision`, `testnet.binancefuture.com`)
+- [x] `binance_trading_mode` config (`"spot"` | `"futures"`)
+- [x] Dry-run fallback to mock adapters
+- [x] Retry logic with exponential backoff
+- [ ] Add first end-to-end paper trade test (Binance testnet)
+
+### Kraken (legacy, kept for non-India users)
 - [ ] Install Kraken CLI
 - [ ] Verify installation locally
 - [ ] Configure API access

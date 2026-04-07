@@ -25,8 +25,12 @@ class Settings(BaseSettings):
     # Database
     database_url: str = "sqlite+aiosqlite:///./trade_tribunal.db"
 
-    # Chain
-    chain_id: int = 1
+    # Chain / Identity
+    chain_id: int = 84532
+    identity_mode: str = "local"  # "local" or "chain"
+    base_sepolia_rpc_url: str = "https://sepolia.base.org"
+    agent_registry_address: str = ""
+    deployer_private_key: str = ""
 
     # Wallet
     wallet_private_key: str = ""

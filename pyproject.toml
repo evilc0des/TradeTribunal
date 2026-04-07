@@ -15,6 +15,7 @@ dependencies = [
     "httpx>=0.28",
     "litellm>=1.60",
     "structlog>=24.4",
+    "web3>=7.0",
 ]
 
 [project.optional-dependencies]

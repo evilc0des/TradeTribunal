@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.routes import router, get_trade_cycle
+from config import get_settings
 from execution.watchdog import WatchdogService
 from logging_config import setup_logging
 from storage.database import init_db
@@ -12,13 +13,25 @@ from trust.local_registry import LocalIdentityRegistry, generate_agent_id
 from trust.wallet import get_wallet_address
 
 _watchdog = WatchdogService(heartbeat_interval=30.0)
-_registry = LocalIdentityRegistry()
+_registry = None
+
+
+def _build_registry():
+    settings = get_settings()
+    if settings.identity_mode == "chain":
+        from trust.chain_registry import ChainIdentityRegistry
+
+        return ChainIdentityRegistry()
+    return LocalIdentityRegistry()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global _registry
     setup_logging()
     await init_db()
+
+    _registry = _build_registry()
 
     # Auto-register agent identity
     wallet_addr = get_wallet_address()

@@ -1,0 +1,12 @@
+# Compiler output
+out/
+cache/
+
+# Broadcast logs (contain deployer addresses and tx data)
+broadcast/
+
+# Dependencies
+lib/
+
+# Coverage
+lcov.info

@@ -15,6 +15,7 @@ from storage.repository import (
     get_all_outcomes,
     get_cycle_by_id,
     get_execution_by_id,
+    get_identity_by_agent_id,
     get_intent_by_id,
     get_latest_treasury_tier,
     get_outcome_by_id,
@@ -441,3 +442,61 @@ async def analytics_scenarios():
             }
             for sc, stats in scenario_stats.items()
         ]
+
+
+# --- Identity ---
+
+@router.get("/identity/{agent_id}")
+async def get_identity(agent_id: str):
+    from config import get_settings
+
+    settings = get_settings()
+    if settings.identity_mode == "chain":
+        from trust.chain_registry import ChainIdentityRegistry
+
+        registry = ChainIdentityRegistry()
+        identity = await registry.get(agent_id)
+        if not identity:
+            return {"error": "Agent not found on-chain"}
+        return {
+            "agent_id": identity.agent_id,
+            "name": identity.name,
+            "wallet_address": identity.wallet_address,
+            "metadata_uri": identity.metadata_uri,
+            "status": identity.status,
+            "registered_at": identity.registered_at.isoformat(),
+            "source": "chain",
+        }
+
+    # Local mode
+    factory = get_session_factory()
+    async with factory() as session:
+        record = await get_identity_by_agent_id(session, agent_id)
+        if not record:
+            return {"error": "Agent not found"}
+        return {
+            "agent_id": record.agent_id,
+            "name": record.name,
+            "wallet_address": record.wallet_address,
+            "status": record.status,
+            "metadata_uri": record.metadata_uri,
+            "registered_at": record.timestamp.isoformat(),
+            "source": "local",
+        }
+
+
+@router.get("/identity/{agent_id}/attestations")
+async def get_identity_attestation(agent_id: str):
+    from config import get_settings
+
+    settings = get_settings()
+    if settings.identity_mode != "chain":
+        return {"error": "Attestations only available in chain mode"}
+
+    from trust.chain_registry import ChainIdentityRegistry
+
+    registry = ChainIdentityRegistry()
+    att = await registry.get_attestation(agent_id)
+    if not att:
+        return {"agent_id": agent_id, "attestation": None}
+    return {"agent_id": agent_id, "attestation": att}

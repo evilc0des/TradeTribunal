@@ -208,6 +208,9 @@ class TradeCycle:
         )
         result.reputation = reputation
 
+        # 8b. On-chain attestation (non-blocking, best-effort)
+        await self._maybe_attest(cycle_id, reputation)
+
         # 9. Update treasury tier
         self.treasury.update_tier(reputation, self.incidents)
         result.treasury_snapshot = self.treasury.get_snapshot()
@@ -277,6 +280,31 @@ class TradeCycle:
             exit_reason=exit_reason,
             is_open=False,
         )
+
+    async def _maybe_attest(self, cycle_id: str, reputation: ReputationSnapshot) -> None:
+        """Best-effort on-chain reputation attestation when identity_mode == 'chain'."""
+        try:
+            from config import get_settings
+
+            settings = get_settings()
+            if settings.identity_mode != "chain":
+                return
+
+            import hashlib
+
+            from trust.chain_registry import ChainIdentityRegistry
+            from trust.local_registry import generate_agent_id
+            from trust.wallet import get_wallet_address
+
+            registry = ChainIdentityRegistry()
+            agent_id = generate_agent_id(get_wallet_address())
+            evidence = hashlib.sha256(
+                f"{cycle_id}:{reputation.total_score}".encode()
+            ).hexdigest()
+            score_scaled = int(reputation.total_score * 100)
+            await registry.attest_reputation(agent_id, evidence, score_scaled)
+        except Exception as e:
+            log.warning("chain_attestation_failed", cycle_id=cycle_id, error=str(e))
 
     async def _persist(self, result: CycleResult) -> None:
         try:

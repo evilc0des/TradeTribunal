@@ -9,7 +9,7 @@
 - [x] Scaffold folder structure
 - [x] Create environment configuration template (`.env.template`)
 - [x] Add logging configuration (`logging_config.py` — structlog JSON)
-- [ ] Add local dev startup scripts
+- [x] Add local dev startup scripts (`scripts/dev.ps1`, `scripts/dev.sh`)
 
 ---
 
@@ -33,10 +33,10 @@
 - [x] Define run modes:
   - [x] Mock mode
   - [x] Paper-trade mode
-  - [ ] Demo mode
-- [ ] Define scheduler cadence
-- [ ] Define manual override mode for testing
-- [ ] Create lifecycle state machine
+  - [x] Demo mode (`exchange_mode: "demo"`, `scripts/seed_demo.py`)
+- [x] Define scheduler cadence (`config.scheduler_interval_seconds`, default 300s)
+- [x] Define manual override mode for testing (`config.manual_mode`)
+- [x] Create lifecycle state machine (`execution/lifecycle.py` — `CycleState` enum + transition map)
 
 ---
 
@@ -151,7 +151,7 @@
   - [x] News risk too high
   - [x] Watchdog unhealthy
   - [x] Daily drawdown breached
-  - [ ] Validation backlog unresolved
+  - [x] Validation backlog unresolved (`check_validation_backlog()`)
 - [x] Implement deterministic tribunal engine (`execution/tribunal.py`)
 - [ ] Add LLM-assisted reasoning layer later if needed
 - [x] Build transcript generator for dashboard
@@ -167,7 +167,7 @@
   - [x] Tier 3: moderate size (0.01 BTC, $300/day, $150/trade)
 - [x] Define promotion conditions (>=5 trades, score >=60, win rate >=55%, drawdown <=10%)
 - [x] Define demotion conditions (score <30, drawdown >10%, critical incidents)
-- [ ] Define freeze conditions
+- [x] Define freeze conditions (≥2 CRITICAL incidents/24h → auto-freeze, manual freeze/unfreeze)
 - [x] Define incident penalties:
   - [x] Missed heartbeat (medium — 5 pts)
   - [x] Emergency cancel
@@ -237,7 +237,7 @@
 - [x] Define heartbeat frequency (30s default)
 - [x] Define liveness failure behavior (heartbeat timeout → incident)
 - [x] Add emergency stop flag (`watchdog.emergency_stop()`)
-- [ ] Add cancel-all / dead-man protection logic
+- [x] Add cancel-all / dead-man protection logic (`emergency_cancel_all()`, dead-man switch at 3×heartbeat)
 - [x] Add risk breach triggers:
   - [x] Daily drawdown limit (`check_drawdown()`)
   - [x] Position size breach
@@ -366,10 +366,10 @@
 - [x] Create rejected trade due to macro blackout (blackout — NFP imminent)
 - [x] Create deferred trade due to conflicting evidence (conflicting — mixed ECB)
 - [x] Create approved short scenario (bearish — hawkish CPI)
-- [ ] Create treasury promotion scenario
-- [ ] Create treasury demotion scenario
-- [ ] Create execution failure scenario
-- [ ] Create missing-data scenario
+- [x] Create treasury promotion scenario (`promotion` — strong retail + dovish)
+- [x] Create treasury demotion scenario (`demotion` — flash crash + CRITICAL incident)
+- [x] Create execution failure scenario (`exec_failure` — quiet session, adapter simulates failure)
+- [x] Create missing-data scenario (`missing_data` — empty thesis → veto)
 - [ ] Create public demo script
 
 ---
@@ -455,7 +455,7 @@
 
 ## P1 - After First End-to-End Loop
 - [ ] Replace mock market data with live market connector
-- [ ] Replace mock execution with Kraken paper execution
+- [ ] Replace mock execution with paper execution
 - [x] Add watchdog and incident tracking
 - [x] Add ERC-8004 identity registration (Base Sepolia — AgentRegistry.sol deployed)
 - [x] Add validation requests and response handling

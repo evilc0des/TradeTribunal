@@ -81,15 +81,41 @@ def check_daily_drawdown(treasury: TreasuryTierSnapshot = None, daily_pnl: float
     return VetoResult(rule_name="daily_drawdown_breached", passed=True)
 
 
+def check_validation_backlog(unresolved_validations: int = 0, **_) -> VetoResult:
+    threshold = 3
+    if unresolved_validations > threshold:
+        return VetoResult(
+            rule_name="validation_backlog_unresolved",
+            passed=False,
+            reason=(
+                f"{unresolved_validations} unresolved validations exceed "
+                f"backlog threshold ({threshold})"
+            ),
+        )
+    return VetoResult(rule_name="validation_backlog_unresolved", passed=True)
+
+
+def check_treasury_frozen(treasury: TreasuryTierSnapshot = None, frozen: bool = False, **_) -> VetoResult:
+    if frozen:
+        return VetoResult(
+            rule_name="treasury_frozen",
+            passed=False,
+            reason="Treasury is frozen — all trading suspended until unfrozen",
+        )
+    return VetoResult(rule_name="treasury_frozen", passed=True)
+
+
 # Ordered list of all veto checks
 VETO_RULES = [
     check_blackout,
     check_news_risk,
     check_missing_thesis,
     check_treasury_tier,
+    check_treasury_frozen,
     check_confidence_floor,
     check_watchdog_healthy,
     check_daily_drawdown,
+    check_validation_backlog,
 ]
 
 
@@ -99,6 +125,8 @@ def run_veto_checks(
     treasury: TreasuryTierSnapshot,
     watchdog=None,
     daily_pnl: float = 0.0,
+    unresolved_validations: int = 0,
+    frozen: bool = False,
 ) -> list[VetoResult]:
     results = []
     for rule in VETO_RULES:
@@ -108,6 +136,8 @@ def run_veto_checks(
             treasury=treasury,
             watchdog=watchdog,
             daily_pnl=daily_pnl,
+            unresolved_validations=unresolved_validations,
+            frozen=frozen,
         )
         results.append(result)
     return results

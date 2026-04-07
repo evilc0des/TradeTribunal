@@ -15,12 +15,16 @@ log = get_logger("watchdog")
 class WatchdogService:
     """Monitors system health and detects incidents."""
 
+    DEAD_MAN_MULTIPLIER = 3  # trigger cancel-all after N missed heartbeats
+
     def __init__(self, heartbeat_interval: float = 30.0) -> None:
         self.heartbeat_interval = heartbeat_interval
         self.last_heartbeat: datetime = datetime.now(timezone.utc)
         self.healthy: bool = True
         self._running: bool = False
         self._task: asyncio.Task | None = None
+        self._executor = None  # set externally to enable cancel-all
+        self._emergency_stopped: bool = False
 
     def heartbeat(self) -> None:
         self.last_heartbeat = datetime.now(timezone.utc)
@@ -46,10 +50,37 @@ class WatchdogService:
                 if incident:
                     self.healthy = False
                     log.warning("watchdog_incident", type=incident.incident_type)
+                    # Dead-man switch: if no heartbeat for N×interval, cancel all
+                    elapsed = (datetime.now(timezone.utc) - self.last_heartbeat).total_seconds()
+                    if elapsed > self.heartbeat_interval * self.DEAD_MAN_MULTIPLIER:
+                        await self.emergency_cancel_all()
                 else:
                     self.healthy = True
             except asyncio.CancelledError:
                 break
+
+    async def emergency_stop(self) -> None:
+        """Trigger emergency stop: cancel all open orders and mark unhealthy."""
+        self._emergency_stopped = True
+        self.healthy = False
+        await self.emergency_cancel_all()
+        log.critical("emergency_stop_triggered")
+
+    async def emergency_cancel_all(self) -> None:
+        """Cancel all open orders via the executor adapter (best-effort)."""
+        if self._executor is None:
+            log.warning("cancel_all_skipped", reason="no executor attached")
+            return
+        try:
+            positions = await self._executor.get_open_positions()
+            for pos in positions:
+                try:
+                    await self._executor.cancel_order(pos.order_id)
+                    log.info("order_cancelled", order_id=pos.order_id)
+                except Exception as e:
+                    log.error("cancel_order_failed", order_id=pos.order_id, error=str(e))
+        except Exception as e:
+            log.error("cancel_all_failed", error=str(e))
 
     # --- Incident detectors ---
 
@@ -149,6 +180,7 @@ class WatchdogService:
         return {
             "healthy": self.healthy,
             "running": self._running,
+            "emergency_stopped": self._emergency_stopped,
             "last_heartbeat": self.last_heartbeat.isoformat(),
             "seconds_since_heartbeat": round(elapsed, 1),
             "heartbeat_interval": self.heartbeat_interval,

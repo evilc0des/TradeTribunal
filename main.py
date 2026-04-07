@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.routes import router, get_trade_cycle
 from config import get_settings
+from execution.scheduler import CycleScheduler
 from execution.watchdog import WatchdogService
 from logging_config import setup_logging
 from storage.database import init_db
@@ -13,6 +14,7 @@ from trust.local_registry import LocalIdentityRegistry, generate_agent_id
 from trust.wallet import get_wallet_address
 
 _watchdog = WatchdogService(heartbeat_interval=30.0)
+_scheduler = None
 _registry = None
 
 
@@ -27,7 +29,7 @@ def _build_registry():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _registry
+    global _registry, _scheduler
     setup_logging()
     await init_db()
 
@@ -53,8 +55,14 @@ async def lifespan(app: FastAPI):
     cycle = get_trade_cycle()
     cycle.watchdog = _watchdog
 
+    # Start scheduler (only runs if scheduler_enabled and not manual_mode)
+    _scheduler = CycleScheduler(cycle)
+    _scheduler.start()
+
     yield
 
+    if _scheduler:
+        _scheduler.stop()
     _watchdog.stop()
 
 

@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     # Exchange
     exchange_provider: str = "binance"  # "binance", "kraken"
-    exchange_mode: str = "mock"  # "mock", "paper", "live"
+    exchange_mode: str = "mock"  # "mock", "paper", "live", "demo"
     exchange_api_key: str = ""
     exchange_api_secret: str = ""
     exchange_quote_currency: str = ""  # e.g. "USDT", "USD", "INR"; defaults per provider
@@ -29,6 +29,11 @@ class Settings(BaseSettings):
 
     # Database
     database_url: str = "sqlite+aiosqlite:///./trade_tribunal.db"
+
+    # Scheduler
+    scheduler_enabled: bool = False
+    scheduler_interval_seconds: int = 300  # 5 minutes
+    manual_mode: bool = True
 
     # Chain / Identity
     chain_id: int = 84532

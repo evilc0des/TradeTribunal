@@ -39,6 +39,7 @@ from trust.signing import sign_intent
 from trust.treasury import TreasuryManager
 from trust.validation import ValidationEngine
 from trust.wallet import get_wallet
+from execution.lifecycle import CycleState, LifecycleStateMachine
 
 log = get_logger("orchestrator")
 
@@ -86,16 +87,19 @@ class TradeCycle:
 
         self.outcomes: list[OutcomeRecord] = []
         self.incidents = []
+        self.lifecycle = LifecycleStateMachine()
 
     async def run_cycle(self, scenario: str = "bullish") -> CycleResult:
         cycle_id = f"cycle-{uuid.uuid4().hex[:12]}"
         log.info("cycle_start", cycle_id=cycle_id, scenario=scenario)
 
         # 1. Research Agent
+        self.lifecycle.transition(CycleState.RESEARCHING)
         research_output = await self.research_agent.run({"scenario": scenario})
         dossier = research_output.dossier
 
         # 2. Technical Agent
+        self.lifecycle.transition(CycleState.CONFIRMING)
         technical_output = await self.technical_agent.run({"scenario": scenario})
         technical = technical_output.confirmation
 
@@ -103,6 +107,7 @@ class TradeCycle:
         treasury_snapshot = self.treasury.get_snapshot()
 
         # 4. Run Tribunal
+        self.lifecycle.transition(CycleState.TRIBUNAL)
         transcript = await self.tribunal.run_tribunal(
             dossier=dossier,
             technical=technical,
@@ -120,6 +125,7 @@ class TradeCycle:
         )
 
         # 5. If approved, sign intent, execute, record outcome
+        self.lifecycle.transition(CycleState.EXECUTING)
         if transcript.final_verdict == Verdict.APPROVE:
             try:
                 # Fetch current price from market data adapter
@@ -178,6 +184,7 @@ class TradeCycle:
             self.treasury.apply_incident(incident)
 
         # 7. Validation
+        self.lifecycle.transition(CycleState.VALIDATING)
         validation_score = 0.5  # default
         try:
             checkpoints = self.validation_engine.create_checkpoints(
@@ -201,6 +208,7 @@ class TradeCycle:
             result.errors.append(f"Validation failed: {e}")
 
         # 8. Update reputation with real validation score
+        self.lifecycle.transition(CycleState.UPDATING)
         reputation = calculate_reputation(
             outcomes=self.outcomes,
             incidents=self.incidents,
@@ -217,6 +225,8 @@ class TradeCycle:
 
         # 10. Persist to DB
         await self._persist(result)
+
+        self.lifecycle.transition(CycleState.IDLE)
 
         log.info(
             "cycle_complete",

@@ -116,6 +116,105 @@ SCENARIOS: dict[str, ResearchDossier] = {
         stale_data=True,
         stale_fields=["open_interest_context"],
     ),
+    # --- Additional demo scenarios ---
+    "promotion": ResearchDossier(
+        id="research-promotion-001",
+        asset="BTC",
+        macro_events=[
+            MacroEvent(
+                name="Retail Sales Beat",
+                timestamp=datetime.now(timezone.utc) - timedelta(hours=5),
+                impact="medium",
+                description="Retail sales beat expectations, consumer strength confirmed",
+            ),
+        ],
+        news_risk_score=0.15,
+        fed_stance="dovish",
+        open_interest_context="Steadily rising — institutional accumulation visible",
+        seasonality_bias="bullish",
+        regime_label=RegimeLabel.RISK_ON,
+        directional_thesis=(
+            "Strong retail data reinforces soft-landing narrative. Dovish Fed backdrop "
+            "supports risk-on positioning. Open interest rising steadily. "
+            "Thesis: BTC continuation higher within established uptrend."
+        ),
+        direction=Direction.LONG,
+        confidence=0.82,
+        data_sources=["fed_calendar", "cme_oi", "seasonality_model", "news_scanner"],
+        blackout_active=False,
+        stale_data=False,
+    ),
+    "demotion": ResearchDossier(
+        id="research-demotion-001",
+        asset="BTC",
+        macro_events=[
+            MacroEvent(
+                name="Flash Crash Event",
+                timestamp=datetime.now(timezone.utc) - timedelta(hours=1),
+                impact="high",
+                description="Sudden liquidation cascade triggered by exchange outage rumor",
+            ),
+        ],
+        news_risk_score=0.90,
+        fed_stance="neutral",
+        open_interest_context="Collapsing — mass liquidations across exchanges",
+        seasonality_bias="bearish",
+        regime_label=RegimeLabel.HIGH_VOLATILITY,
+        directional_thesis=(
+            "Flash crash triggered critical incident. Liquidation cascade in progress. "
+            "This scenario is designed to trigger a CRITICAL incident and treasury demotion."
+        ),
+        direction=Direction.SHORT,
+        confidence=0.10,
+        data_sources=["news_scanner"],
+        blackout_active=True,
+        blackout_reason="Flash crash — emergency blackout active",
+        stale_data=True,
+        stale_fields=["open_interest_context", "seasonality_bias"],
+    ),
+    "exec_failure": ResearchDossier(
+        id="research-exec-failure-001",
+        asset="BTC",
+        macro_events=[
+            MacroEvent(
+                name="Quiet Session",
+                timestamp=datetime.now(timezone.utc) - timedelta(hours=8),
+                impact="low",
+                description="Low-impact day — no macro catalysts",
+            ),
+        ],
+        news_risk_score=0.10,
+        fed_stance="neutral",
+        open_interest_context="Stable — range-bound positioning",
+        seasonality_bias="neutral",
+        regime_label=RegimeLabel.LOW_VOLATILITY,
+        directional_thesis=(
+            "Quiet session with no catalysts. Thesis is moderate but execution adapter "
+            "will simulate a failure to test error handling paths."
+        ),
+        direction=Direction.LONG,
+        confidence=0.60,
+        data_sources=["fed_calendar", "seasonality_model"],
+        blackout_active=False,
+        stale_data=False,
+    ),
+    "missing_data": ResearchDossier(
+        id="research-missing-data-001",
+        asset="BTC",
+        macro_events=[],
+        news_risk_score=0.0,
+        fed_stance="unknown",
+        open_interest_context="",
+        seasonality_bias="neutral",
+        regime_label=RegimeLabel.NEUTRAL,
+        directional_thesis="",  # Empty thesis — should trigger veto
+        direction=Direction.LONG,
+        confidence=0.05,
+        data_sources=[],
+        blackout_active=False,
+        stale_data=True,
+        stale_fields=["open_interest_context", "fed_stance", "macro_events"],
+    ),
 }
 
 

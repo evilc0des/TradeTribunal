@@ -230,7 +230,7 @@
 ---
 
 ## ERC-8004
-- [ ] Choose chain: testnet or L2
+- [x] Choose chain: Base Sepolia (chain ID 84532)
 - [x] Set up wallet (`trust/wallet.py` — ephemeral or persistent)
 - [x] Decide EOA-first vs contract-wallet-first approach (EOA-first with local registry)
 - [x] Define chain-id configuration (`config.py` — `chain_id`)
@@ -246,9 +246,16 @@
 - [x] Mint/register agent identity (`trust/local_registry.py` — auto-register on startup)
 - [x] Define reputation strategy (live validation_score → reputation formula)
 - [x] Define validation strategy (`trust/validation.py` — 4-checkpoint engine)
-- [ ] Map local trade lifecycle to on-chain events
+- [x] Map local trade lifecycle to on-chain events (orchestrator attestation after each cycle)
 - [x] Add local-to-chain ID mapping (`trust/local_registry.py` — `generate_agent_id()`)
-- [x] Add chain registry stub (`trust/chain_registry.py` — `ChainIdentityRegistry`)
+- [x] Implement on-chain registry (`trust/chain_registry.py` — `ChainIdentityRegistry` via web3.py)
+- [x] Write Solidity contract (`contracts/src/AgentRegistry.sol` — Ownable, register/update/attest)
+- [x] Write Solidity tests (`contracts/test/AgentRegistry.t.sol` — 14 tests)
+- [x] Write deploy script (`contracts/script/Deploy.s.sol`)
+- [x] Deploy AgentRegistry to Base Sepolia (`0xDE0d870C73007A0A148808dAD7702BcFd94d3506`)
+- [x] Add dual-mode startup (`main.py` — `identity_mode`: local/chain)
+- [x] Add chain utility helpers (`trust/chain_utils.py` — get_web3, send_tx, load_abi)
+- [x] Add API identity endpoints (`GET /api/identity/{agent_id}`, `GET /api/identity/{agent_id}/attestations`)
 
 ---
 
@@ -359,6 +366,7 @@
 - [x] Add unit tests for watchdog (`tests/test_watchdog.py` — 11 tests)
 - [x] Add unit tests for validation engine (`tests/test_validation.py` — 14 tests)
 - [x] Add unit tests for identity registry (`tests/test_identity.py` — 10 tests)
+- [x] Add unit tests for chain registry (`tests/test_chain_registry.py` — 15 tests, mocked web3)
 - [ ] Add integration tests for execution wrapper
 - [ ] Add integration tests for paper trading loop
 - [ ] Add integration tests for validation artifact creation
@@ -429,11 +437,11 @@
 ## P1 - After First End-to-End Loop
 - [ ] Replace mock market data with live market connector
 - [ ] Replace mock execution with Kraken paper execution
-- [ ] Add watchdog and incident tracking
-- [ ] Add ERC-8004 identity registration
-- [ ] Add validation requests and response handling
-- [ ] Add reputation updates
-- [ ] Add second dashboard iteration
+- [x] Add watchdog and incident tracking
+- [x] Add ERC-8004 identity registration (Base Sepolia — AgentRegistry.sol deployed)
+- [x] Add validation requests and response handling
+- [x] Add reputation updates (on-chain attestation via orchestrator)
+- [x] Add second dashboard iteration (Treasury, TradeDetail, Analytics, Overview)
 - [ ] Add demo scenarios
 
 ---
